@@ -118,20 +118,20 @@ export function CookieConsent() {
             </Link>
           </p>
         </div>
-        <div className="flex shrink-0 flex-wrap gap-2">
-          <button
-            type="button"
-            onClick={() => saveChoice("rejected")}
-            className="min-h-10 border border-border px-4 text-sm font-medium text-foreground transition-colors hover:bg-muted"
-          >
-            {isEnglish ? "Reject optional" : "Reddet"}
-          </button>
+        <div className="flex shrink-0 flex-col items-center gap-1.5">
           <button
             type="button"
             onClick={() => saveChoice("accepted")}
             className="min-h-10 bg-primary px-4 text-sm font-medium text-primary-foreground transition-colors hover:bg-primary/90"
           >
             {isEnglish ? "Allow optional" : "Kabul et"}
+          </button>
+          <button
+            type="button"
+            onClick={() => saveChoice("rejected")}
+            className="text-xs text-muted-foreground underline-offset-4 transition-colors hover:text-foreground hover:underline"
+          >
+            {isEnglish ? "Continue with essential only" : "Yalnızca gerekli çerezlerle devam et"}
           </button>
         </div>
       </div>
