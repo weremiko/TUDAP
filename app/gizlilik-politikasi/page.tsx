@@ -27,7 +27,7 @@ const SECTIONS = [
   },
   {
     title: "Çerezler ve Yerel Depolama",
-    body: "Better Auth, oturum açma ve güvenlik için gerekli oturum çerezlerini kullanır. Transkripsiyon taslağı ve tercihleri ile duyuru kapatma bilgisi tarayıcınızın localStorage alanında tutulabilir. Google AdSense reklam kodu yalnızca çerez tercih bandında açıkça kabul etmeniz halinde yüklenir; tercihinizi sayfa altındaki Çerez tercihleri bağlantısından değiştirebilirsiniz.",
+    body: "Better Auth, oturum açma ve güvenlik için gerekli oturum çerezlerini kullanır. Transkripsiyon taslağı ve tercihleri ile duyuru kapatma bilgisi tarayıcınızın localStorage alanında tutulabilir. Anonim site kullanım istatistikleri için rastgele ziyaretçi ve oturum kimlikleri, ziyaret edilen sayfa, harici yönlendiren sitenin alan adı, cihaz/tarayıcı kategorisi ve zaman bilgisi yalnızca çerez tercih bandında kabul etmeniz hâlinde kendi PostgreSQL veritabanımızda saklanır. IP adresi, tam kullanıcı aracısı veya hesap bilgisi bu istatistik kayıtlarına eklenmez. Tercihinizi reddetmeye çevirmeniz yeni ölçümü durdurur ve istatistik çerezlerini siler. Google AdSense reklam kodu da yalnızca kabul etmeniz hâlinde yüklenir; tercihinizi sayfa altındaki Çerez tercihleri bağlantısından değiştirebilirsiniz.",
   },
   {
     title: "Üçüncü Taraf Hizmetler",

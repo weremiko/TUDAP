@@ -213,6 +213,18 @@ export const maintenanceAuditLogs = pgTable('maintenance_audit_logs', {
   changedAt: timestamp('changed_at').notNull().defaultNow(),
 })
 
+export const visitorPageviews = pgTable('visitor_pageviews', {
+  id: serial('id').primaryKey(),
+  visitorId: text('visitor_id').notNull(),
+  sessionId: text('session_id').notNull(),
+  pagePath: text('page_path').notNull(),
+  referrerHost: text('referrer_host'),
+  deviceType: text('device_type').notNull(),
+  browser: text('browser').notNull(),
+  operatingSystem: text('operating_system').notNull(),
+  createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+})
+
 // ---
 // Add your app tables below. Always include a plain `userId` column so queries
 // can be scoped per user — the security model depends on this column existing,

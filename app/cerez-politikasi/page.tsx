@@ -1,4 +1,5 @@
 import type { Metadata } from "next"
+import Link from "next/link"
 import { SiteHeader } from "@/components/site-header"
 import { SiteFooter } from "@/components/site-footer"
 
@@ -32,6 +33,14 @@ export default function CerezPage() {
               Google AdSense reklam kodu, yalnızca çerez tercih bandında “Kabul et” seçildiğinde yüklenir. “Reddet” seçeneği reklam kodunun yüklenmesini engeller. Tercihinizi sayfanın altındaki “Çerez tercihleri” bağlantısından değiştirebilirsiniz. Google’ın veri kullanımı hakkında{" "}
               <a href="https://policies.google.com/technologies/partner-sites" target="_blank" rel="noopener noreferrer" className="text-primary hover:underline">Google’ın ortak sitelerdeki veri kullanımı açıklamasını</a>{" "}
               inceleyebilirsiniz.
+            </p>
+          </div>
+          <div>
+            <h2 className="text-base font-semibold text-foreground mb-2">Anonim Kullanım İstatistikleri</h2>
+            <p className="text-sm text-muted-foreground leading-relaxed">
+              Site ziyaretlerinin anonim ölçümü yalnızca “Kabul et” seçildiğinde başlar. Rastgele ziyaretçi/oturum kimlikleri, sayfa yolu, harici yönlendiren sitenin alan adı, cihaz ve tarayıcı kategorileri ile ziyaret zamanı kendi veritabanımızda saklanır; IP adresi, tam kullanıcı aracısı veya hesap bilgisi bu kayıtlara eklenmez. Tercihinizi “Reddet” olarak değiştirmeniz yeni ölçümü durdurur ve istatistik çerezlerini siler. Ayrıntılar için{" "}
+              <Link href="/gizlilik-politikasi" className="text-primary hover:underline">Gizlilik Politikası</Link>{" "}
+              sayfasına bakabilirsiniz.
             </p>
           </div>
           <div>

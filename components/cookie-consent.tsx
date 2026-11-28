@@ -1,6 +1,6 @@
 "use client"
 
-import { useEffect, useState } from "react"
+import { useEffect, useRef, useState } from "react"
 import Link from "next/link"
 import { usePathname } from "next/navigation"
 
@@ -45,6 +45,7 @@ export function CookieConsent() {
   const [choice, setChoice] = useState<ConsentChoice | null>(null)
   const [ready, setReady] = useState(false)
   const [settingsOpen, setSettingsOpen] = useState(false)
+  const trackedPath = useRef<string | null>(null)
 
   useEffect(() => {
     const savedChoice = readChoice()
@@ -56,6 +57,22 @@ export function CookieConsent() {
     window.addEventListener(OPEN_COOKIE_SETTINGS_EVENT, openSettings)
     return () => window.removeEventListener(OPEN_COOKIE_SETTINGS_EVENT, openSettings)
   }, [])
+
+  useEffect(() => {
+    if (choice !== "accepted" || !pathname || trackedPath.current === pathname) return
+    trackedPath.current = pathname
+
+    void fetch("/api/analytics/visit", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ path: pathname }),
+      keepalive: true,
+    }).then((response) => {
+      if (!response.ok) console.error("[analytics] Visit recording failed:", response.status)
+    }).catch((error: unknown) => {
+      console.error("[analytics] Visit recording failed:", error)
+    })
+  }, [choice, pathname])
 
   const saveChoice = (nextChoice: ConsentChoice) => {
     try {
@@ -70,6 +87,14 @@ export function CookieConsent() {
     setChoice(nextChoice)
     setSettingsOpen(false)
     setAdScriptEnabled(nextChoice === "accepted")
+    if (nextChoice === "rejected") {
+      trackedPath.current = null
+      void fetch("/api/analytics/visit", { method: "DELETE", keepalive: true }).then((response) => {
+        if (!response.ok) console.error("[analytics] Consent withdrawal failed:", response.status)
+      }).catch((error: unknown) => {
+        console.error("[analytics] Consent withdrawal failed:", error)
+      })
+    }
   }
 
   if (!ready || (choice && !settingsOpen)) return null
@@ -86,8 +111,8 @@ export function CookieConsent() {
           </h2>
           <p className="mt-1.5 text-xs leading-5 text-muted-foreground sm:text-sm">
             {isEnglish
-              ? "Essential session cookies and requested local features keep the platform working. Optional Google advertising loads only if you allow it. You can change this choice later."
-              : "Oturum için gerekli çerezler ve isteğinizle çalışan yerel özellikler platformun çalışmasını sağlar. İsteğe bağlı Google reklam hizmeti yalnızca izin verirseniz yüklenir. Tercihinizi daha sonra değiştirebilirsiniz."}{" "}
+              ? "Essential session cookies and requested local features keep the platform working. Anonymous usage analytics and optional Google advertising are enabled only if you allow them. You can change this choice later."
+                : "Gerekli oturum çerezlerinin yanında, anonim site kullanım istatistikleri ve isteğe bağlı Google reklamları yalnızca kabul etmeniz hâlinde etkinleşir. Tercihinizi daha sonra değiştirebilirsiniz."}{" "}
             <Link href={isEnglish ? "/en/privacy-policy" : "/cerez-politikasi"} className="font-medium text-foreground underline underline-offset-2">
               {isEnglish ? "Details" : "Ayrıntılar"}
             </Link>
