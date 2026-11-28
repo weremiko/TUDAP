@@ -23,6 +23,7 @@ import {
   Ticket,
   House,
   ChartNoAxesCombined,
+  ScanLine,
 } from "lucide-react"
 import { authClient } from "@/lib/auth-client"
 import { useRouter } from "next/navigation"
@@ -34,6 +35,7 @@ const allNavItems = [
   { label: "Kullanıcılar",    href: "/admin/kullanicilar", icon: Users,           roles: ['admin'] },
   { label: "Ana Sayfa",       href: "/admin/anasayfa",     icon: House,           roles: ['admin'] },
   { label: "KEYNOTE Kayıtları", href: "/admin/keynote",    icon: Ticket,          roles: ['admin'] },
+  { label: "KEYNOTE Giriş", href: "/admin/keynote/giris", icon: ScanLine, roles: ['admin', 'moderator'] },
   { label: "Sözlük Yönetimi", href: "/admin/sozluk",      icon: BookOpen,        roles: ['admin', 'moderator'] },
   { label: "Sabit Çeviriler", href: "/admin/sabit-ceviriler", icon: Zap,        roles: ['admin', 'moderator'] },
   { label: "İçerikler",       href: "/admin/blog",           icon: Newspaper,      roles: ['admin', 'moderator'] },
@@ -87,7 +89,8 @@ function Sidebar({ onClose, userRole = 'admin' }: { onClose?: () => void; userRo
           const active =
             item.href === "/admin"
               ? pathname === "/admin"
-              : pathname.startsWith(item.href)
+              : pathname === item.href
+                || (item.href !== "/admin/keynote" && pathname.startsWith(`${item.href}/`))
           return (
             <Link
               key={item.href}
