@@ -99,7 +99,6 @@ export async function getVisitorAnalytics(days: number) {
         .orderBy(desc(visitorPageviews.createdAt)).limit(20),
       db.select({
         uniqueVisitors: visitorAnalyticsBaselines.uniqueVisitors,
-        sourceNote: visitorAnalyticsBaselines.sourceNote,
         periodStart: visitorAnalyticsBaselines.periodStart,
         periodEnd: visitorAnalyticsBaselines.periodEnd,
         dailyDistribution: visitorAnalyticsBaselines.dailyDistribution,
@@ -134,7 +133,6 @@ export async function getVisitorAnalytics(days: number) {
   return {
     days,
     reportedMonthlyVisitors,
-    reportedMonthlyVisitorsNote: reportedBaseline[0]?.sourceNote ?? null,
     reportedMonthlyPeriodStart: reportedBaseline[0]?.periodStart ?? null,
     reportedMonthlyPeriodEnd: reportedBaseline[0]?.periodEnd ?? null,
     pageViews,

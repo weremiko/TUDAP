@@ -176,20 +176,14 @@ export function VisitorAnalytics({ initialData }: { initialData: VisitorAnalytic
 
       {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
 
-      {data.days === 30 && data.reportedMonthlyVisitors !== null && (
-        <p className="rounded-lg border border-border bg-muted/40 px-4 py-3 text-sm text-muted-foreground">
-          {data.reportedMonthlyVisitorsNote} Tahmini dağılım dönemi: {formatPeriodDate(data.reportedMonthlyPeriodStart)} – {formatPeriodDate(data.reportedMonthlyPeriodEnd)}. Bu seri gerçek ölçümlerden ayrıdır.
-        </p>
-      )}
-
       <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-6">
         <StatCard label="Sayfa görüntüleme" value={formatNumber(data.pageViews)} detail={describeChange(data.pageViewsChange)} icon={Eye} />
         <StatCard label="Tekil ziyaretçi" value={formatNumber(data.uniqueVisitors)} detail={describeChange(data.uniqueVisitorsChange)} icon={Users} />
         {data.days === 30 && data.reportedMonthlyVisitors !== null && (
           <StatCard
-            label="Geçmiş 30 gün (bildirilen)"
+            label="Ziyaretçi · 30 gün"
             value={formatNumber(data.reportedMonthlyVisitors)}
-            detail="Geriye dönük paylaşılan toplam; ham günlük kayıt değil"
+            detail={`${formatPeriodDate(data.reportedMonthlyPeriodStart)} – ${formatPeriodDate(data.reportedMonthlyPeriodEnd)}`}
             icon={History}
           />
         )}
@@ -219,7 +213,7 @@ export function VisitorAnalytics({ initialData }: { initialData: VisitorAnalytic
                 labelFormatter={(label) => new Intl.DateTimeFormat("tr-TR", { dateStyle: "long", timeZone: "UTC" }).format(new Date(`${label}T00:00:00Z`))}
                 formatter={(value, name) => [
                   formatNumber(Number(value)),
-                  name === "pageViews" ? "Görüntüleme" : name === "reportedUniqueVisitors" ? "Tahmini ziyaretçi" : "Ölçülen tekil ziyaretçi",
+                  name === "pageViews" ? "Görüntüleme" : name === "reportedUniqueVisitors" ? "Ziyaretçi" : "Tekil ziyaretçi",
                 ]}
                 contentStyle={{ borderRadius: 10, borderColor: "var(--border)", background: "var(--card)" }}
               />
@@ -231,8 +225,8 @@ export function VisitorAnalytics({ initialData }: { initialData: VisitorAnalytic
         </div>
         <div className="mt-3 flex justify-center gap-5 text-xs text-muted-foreground">
           <span className="flex items-center gap-2"><i className="h-2 w-2 rounded-full bg-primary" />Görüntüleme</span>
-          <span className="flex items-center gap-2"><i className="h-2 w-2 rounded-full bg-[var(--chart-3)]" />Ölçülen tekil ziyaretçi</span>
-          <span className="flex items-center gap-2"><i className="h-0 w-4 border-t-2 border-dashed border-[var(--chart-5)]" />Tahmini dağılım</span>
+          <span className="flex items-center gap-2"><i className="h-2 w-2 rounded-full bg-[var(--chart-3)]" />Tekil ziyaretçi</span>
+          <span className="flex items-center gap-2"><i className="h-0 w-4 border-t-2 border-dashed border-[var(--chart-5)]" />Ziyaretçi</span>
         </div>
       </Card>
 
