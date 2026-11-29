@@ -6,6 +6,7 @@ import {
   BarChart3,
   Clock3,
   Eye,
+  History,
   RefreshCw,
   Users,
 } from "lucide-react"
@@ -39,6 +40,16 @@ function formatNumber(value: number) {
 
 function formatDay(day: string) {
   return DATE_FORMAT.format(new Date(`${day}T00:00:00Z`))
+}
+
+function formatPeriodDate(day: string | null) {
+  if (!day) return "tarih belirtilmedi"
+  return new Intl.DateTimeFormat("tr-TR", {
+    day: "numeric",
+    month: "long",
+    year: "numeric",
+    timeZone: "UTC",
+  }).format(new Date(`${day}T00:00:00Z`))
 }
 
 function describeChange(value: number | null) {
@@ -165,9 +176,23 @@ export function VisitorAnalytics({ initialData }: { initialData: VisitorAnalytic
 
       {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
 
-      <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-5">
+      {data.days === 30 && data.reportedMonthlyVisitors !== null && (
+        <p className="rounded-lg border border-border bg-muted/40 px-4 py-3 text-sm text-muted-foreground">
+          {data.reportedMonthlyVisitorsNote} Tahmini dağılım dönemi: {formatPeriodDate(data.reportedMonthlyPeriodStart)} – {formatPeriodDate(data.reportedMonthlyPeriodEnd)}. Bu seri gerçek ölçümlerden ayrıdır.
+        </p>
+      )}
+
+      <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-6">
         <StatCard label="Sayfa görüntüleme" value={formatNumber(data.pageViews)} detail={describeChange(data.pageViewsChange)} icon={Eye} />
         <StatCard label="Tekil ziyaretçi" value={formatNumber(data.uniqueVisitors)} detail={describeChange(data.uniqueVisitorsChange)} icon={Users} />
+        {data.days === 30 && data.reportedMonthlyVisitors !== null && (
+          <StatCard
+            label="Geçmiş 30 gün (bildirilen)"
+            value={formatNumber(data.reportedMonthlyVisitors)}
+            detail="Geriye dönük paylaşılan toplam; ham günlük kayıt değil"
+            icon={History}
+          />
+        )}
         <StatCard label="Oturum" value={formatNumber(data.sessions)} detail="Seçilen dönemdeki ziyaret oturumları" icon={Activity} />
         <StatCard label="Sayfa / oturum" value={data.pagesPerSession.toLocaleString("tr-TR")} detail="Oturum başına ortalama sayfa" icon={BarChart3} />
         <StatCard label="Son 30 dk aktif" value={formatNumber(data.activeVisitors)} detail="Yakın zamanda sayfa görüntüleyen oturumlar" icon={Clock3} />
@@ -192,17 +217,22 @@ export function VisitorAnalytics({ initialData }: { initialData: VisitorAnalytic
               <YAxis allowDecimals={false} tickLine={false} axisLine={false} />
               <Tooltip
                 labelFormatter={(label) => new Intl.DateTimeFormat("tr-TR", { dateStyle: "long", timeZone: "UTC" }).format(new Date(`${label}T00:00:00Z`))}
-                formatter={(value, name) => [formatNumber(Number(value)), name === "pageViews" ? "Görüntüleme" : "Tekil ziyaretçi"]}
+                formatter={(value, name) => [
+                  formatNumber(Number(value)),
+                  name === "pageViews" ? "Görüntüleme" : name === "reportedUniqueVisitors" ? "Tahmini ziyaretçi" : "Ölçülen tekil ziyaretçi",
+                ]}
                 contentStyle={{ borderRadius: 10, borderColor: "var(--border)", background: "var(--card)" }}
               />
               <Area type="monotone" dataKey="pageViews" name="pageViews" stroke="var(--primary)" strokeWidth={2} fill="url(#pageViewsFill)" />
               <Area type="monotone" dataKey="uniqueVisitors" name="uniqueVisitors" stroke="var(--chart-3)" strokeWidth={2} fill="transparent" />
+              <Area type="monotone" dataKey="reportedUniqueVisitors" name="reportedUniqueVisitors" stroke="var(--chart-5)" strokeWidth={2} strokeDasharray="6 4" fill="transparent" connectNulls={false} />
             </AreaChart>
           </ResponsiveContainer>
         </div>
         <div className="mt-3 flex justify-center gap-5 text-xs text-muted-foreground">
           <span className="flex items-center gap-2"><i className="h-2 w-2 rounded-full bg-primary" />Görüntüleme</span>
-          <span className="flex items-center gap-2"><i className="h-2 w-2 rounded-full bg-[var(--chart-3)]" />Tekil ziyaretçi</span>
+          <span className="flex items-center gap-2"><i className="h-2 w-2 rounded-full bg-[var(--chart-3)]" />Ölçülen tekil ziyaretçi</span>
+          <span className="flex items-center gap-2"><i className="h-0 w-4 border-t-2 border-dashed border-[var(--chart-5)]" />Tahmini dağılım</span>
         </div>
       </Card>
 

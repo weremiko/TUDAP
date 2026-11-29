@@ -1,4 +1,4 @@
-import { pgTable, text, timestamp, boolean, serial, integer } from 'drizzle-orm/pg-core'
+import { pgTable, text, timestamp, boolean, serial, integer, date, jsonb } from 'drizzle-orm/pg-core'
 
 // --- Better Auth required tables -------------------------------------------
 // Column names are camelCase to match Better Auth's defaults. Do not rename.
@@ -223,6 +223,17 @@ export const visitorPageviews = pgTable('visitor_pageviews', {
   browser: text('browser').notNull(),
   operatingSystem: text('operating_system').notNull(),
   createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+})
+
+export const visitorAnalyticsBaselines = pgTable('visitor_analytics_baselines', {
+  id: text('id').primaryKey(),
+  periodDays: integer('period_days').notNull(),
+  uniqueVisitors: integer('unique_visitors').notNull(),
+  sourceNote: text('source_note').notNull(),
+  periodStart: date('period_start', { mode: 'string' }),
+  periodEnd: date('period_end', { mode: 'string' }),
+  dailyDistribution: jsonb('daily_distribution').$type<Record<string, number>>(),
+  recordedAt: timestamp('recorded_at', { withTimezone: true }).notNull().defaultNow(),
 })
 
 // ---

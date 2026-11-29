@@ -2,7 +2,7 @@
 
 import { auth } from '@/lib/auth'
 import { db } from '@/lib/db'
-import { visitorPageviews, user } from '@/lib/db/schema'
+import { visitorAnalyticsBaselines, visitorPageviews, user } from '@/lib/db/schema'
 import { and, count, desc, eq, gte, lt, sql } from 'drizzle-orm'
 import { headers } from 'next/headers'
 import { ensureVisitorAnalyticsTable } from '@/lib/visitor-analytics'
@@ -40,7 +40,7 @@ export async function getVisitorAnalytics(days: number) {
     lt(visitorPageviews.createdAt, start),
   )
 
-  const [summary, previousSummary, active, daily, pages, referrers, devices, browsers, operatingSystems, recent] =
+  const [summary, previousSummary, active, daily, pages, referrers, devices, browsers, operatingSystems, recent, reportedBaseline] =
     await Promise.all([
       db.select({
         pageViews: count(),
@@ -97,6 +97,15 @@ export async function getVisitorAnalytics(days: number) {
         createdAt: visitorPageviews.createdAt,
       }).from(visitorPageviews).where(currentPeriod)
         .orderBy(desc(visitorPageviews.createdAt)).limit(20),
+      db.select({
+        uniqueVisitors: visitorAnalyticsBaselines.uniqueVisitors,
+        sourceNote: visitorAnalyticsBaselines.sourceNote,
+        periodStart: visitorAnalyticsBaselines.periodStart,
+        periodEnd: visitorAnalyticsBaselines.periodEnd,
+        dailyDistribution: visitorAnalyticsBaselines.dailyDistribution,
+      }).from(visitorAnalyticsBaselines)
+        .where(eq(visitorAnalyticsBaselines.id, 'reported-monthly-2026-11'))
+        .limit(1),
     ])
 
   const dailyByDate = new Map(daily.map((row) => [row.day, row]))
@@ -104,10 +113,12 @@ export async function getVisitorAnalytics(days: number) {
     const date = new Date(start.getTime() + index * 24 * 60 * 60 * 1000)
     const day = date.toISOString().slice(0, 10)
     const row = dailyByDate.get(day)
+    const reportedVisitors = reportedBaseline[0]?.dailyDistribution?.[day]
     return {
       day,
       pageViews: Number(row?.pageViews ?? 0),
       uniqueVisitors: Number(row?.uniqueVisitors ?? 0),
+      reportedUniqueVisitors: reportedVisitors === undefined ? null : Number(reportedVisitors),
     }
   })
 
@@ -116,11 +127,16 @@ export async function getVisitorAnalytics(days: number) {
   const sessions = Number(summary[0]?.sessions ?? 0)
   const previousPageViews = Number(previousSummary[0]?.pageViews ?? 0)
   const previousUniqueVisitors = Number(previousSummary[0]?.uniqueVisitors ?? 0)
+  const reportedMonthlyVisitors = reportedBaseline[0]?.uniqueVisitors ?? null
   const change = (current: number, previous: number) =>
     previous === 0 ? null : Math.round(((current - previous) / previous) * 100)
 
   return {
     days,
+    reportedMonthlyVisitors,
+    reportedMonthlyVisitorsNote: reportedBaseline[0]?.sourceNote ?? null,
+    reportedMonthlyPeriodStart: reportedBaseline[0]?.periodStart ?? null,
+    reportedMonthlyPeriodEnd: reportedBaseline[0]?.periodEnd ?? null,
     pageViews,
     uniqueVisitors,
     sessions,
