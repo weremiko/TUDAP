@@ -28,9 +28,9 @@ export default function CerezPage() {
             </p>
           </div>
           <div>
-            <h2 className="text-base font-semibold text-foreground mb-2">İsteğe Bağlı Reklam Hizmeti</h2>
+            <h2 className="text-base font-semibold text-foreground mb-2">İsteğe Bağlı Google Etiketleri ve Reklamlar</h2>
             <p className="text-sm text-muted-foreground leading-relaxed">
-              Google AdSense reklam kodu, yalnızca çerez tercih bandında “Kabul et” seçildiğinde yüklenir. “Reddet” seçeneği reklam kodunun yüklenmesini engeller. Tercihinizi sayfanın altındaki “Çerez tercihleri” bağlantısından değiştirebilirsiniz. Google’ın veri kullanımı hakkında{" "}
+              Google AdSense reklam kodu ve Google Tag Manager kapsayıcısı, yalnızca çerez tercih bandında “Kabul et” seçildiğinde yüklenir. “Yalnızca gerekli çerezlerle devam et” seçeneği isteğe bağlı etiketleri devre dışı bırakır. Tercihinizi sayfanın altındaki “Çerez tercihleri” bağlantısından değiştirebilirsiniz. Google’ın veri kullanımı hakkında{" "}
               <a href="https://policies.google.com/technologies/partner-sites" target="_blank" rel="noopener noreferrer" className="text-primary hover:underline">Google’ın ortak sitelerdeki veri kullanımı açıklamasını</a>{" "}
               inceleyebilirsiniz.
             </p>

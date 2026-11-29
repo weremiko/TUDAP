@@ -27,11 +27,11 @@ const SECTIONS = [
   },
   {
     title: "Çerezler ve Yerel Depolama",
-    body: "Better Auth, oturum açma ve güvenlik için gerekli oturum çerezlerini kullanır. Transkripsiyon taslağı ve tercihleri ile duyuru kapatma bilgisi tarayıcınızın localStorage alanında tutulabilir. Anonim site kullanım istatistikleri için rastgele ziyaretçi ve oturum kimlikleri, ziyaret edilen sayfa, harici yönlendiren sitenin alan adı, cihaz/tarayıcı kategorisi ve zaman bilgisi yalnızca çerez tercih bandında kabul etmeniz hâlinde kendi PostgreSQL veritabanımızda saklanır. IP adresi, tam kullanıcı aracısı veya hesap bilgisi bu istatistik kayıtlarına eklenmez. Tercihinizi reddetmeye çevirmeniz yeni ölçümü durdurur ve istatistik çerezlerini siler. Google AdSense reklam kodu da yalnızca kabul etmeniz hâlinde yüklenir; tercihinizi sayfa altındaki Çerez tercihleri bağlantısından değiştirebilirsiniz.",
+    body: "Better Auth, oturum açma ve güvenlik için gerekli oturum çerezlerini kullanır. Transkripsiyon taslağı ve tercihleri ile duyuru kapatma bilgisi tarayıcınızın localStorage alanında tutulabilir. Anonim site kullanım istatistikleri için rastgele ziyaretçi ve oturum kimlikleri, ziyaret edilen sayfa, harici yönlendiren sitenin alan adı, cihaz/tarayıcı kategorisi ve zaman bilgisi yalnızca çerez tercih bandında kabul etmeniz hâlinde kendi PostgreSQL veritabanımızda saklanır. IP adresi, tam kullanıcı aracısı veya hesap bilgisi bu istatistik kayıtlarına eklenmez. Google Tag Manager kapsayıcısı ve Google AdSense reklam kodu da yalnızca kabul etmeniz hâlinde yüklenir; kapsayıcıdaki etiketler Google’ın kendi gizlilik açıklamalarına göre veri işleyebilir. Tercihinizi reddetmeye çevirmeniz yeni ölçümü durdurur ve istatistik çerezlerini siler; tercihinizi sayfa altındaki Çerez tercihleri bağlantısından değiştirebilirsiniz.",
   },
   {
     title: "Üçüncü Taraf Hizmetler",
-    body: "Uygulama Vercel üzerinde barındırılır; veritabanı Neon/PostgreSQL, yüklenen medya dosyaları Vercel Blob hizmetlerini kullanır. Vercel Analytics bu uygulamada etkin değildir. Google AdSense yalnızca reklam tercihine izin veren ziyaretçiler için yüklenir ve Google, kendi gizlilik açıklamalarına göre veri işleyebilir.",
+    body: "Uygulama Vercel üzerinde barındırılır; veritabanı Neon/PostgreSQL, yüklenen medya dosyaları Vercel Blob hizmetlerini kullanır. Vercel Analytics bu uygulamada etkin değildir. Google Tag Manager ve Google AdSense yalnızca çerez tercih bandında kabul eden ziyaretçiler için yüklenir; kapsayıcıda etkinleştirilen etiketler ve reklam hizmeti Google’ın kendi gizlilik açıklamalarına göre veri işleyebilir.",
   },
   {
     title: "Veri Saklama ve Güvenliği",
