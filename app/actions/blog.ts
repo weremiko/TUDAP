@@ -2,7 +2,7 @@
 
 import { db } from '@/lib/db'
 import { blogPosts, user } from '@/lib/db/schema'
-import { eq, desc, count, and } from 'drizzle-orm'
+import { eq, desc, count, and, ilike, or } from 'drizzle-orm'
 import { auth } from '@/lib/auth'
 import { headers } from 'next/headers'
 import { revalidatePath } from 'next/cache'
@@ -80,6 +80,32 @@ export async function getBlogPostBySlug(slug: string) {
   const [post] = await db.select().from(blogPosts)
     .where(eq(blogPosts.slug, slug)).limit(1)
   return post ?? null
+}
+
+export async function getRelatedBlogPostsForTerm(term: string) {
+  await ensureSubmissionColumn()
+  const search = term.trim()
+  if (!search) return []
+
+  const pattern = `%${search}%`
+  return db.select({
+    title: blogPosts.title,
+    slug: blogPosts.slug,
+    excerpt: blogPosts.excerpt,
+    createdAt: blogPosts.createdAt,
+  }).from(blogPosts)
+    .where(and(
+      eq(blogPosts.published, true),
+      eq(blogPosts.submissionStatus, 'approved'),
+      or(
+        ilike(blogPosts.title, pattern),
+        ilike(blogPosts.excerpt, pattern),
+        ilike(blogPosts.tags, pattern),
+        ilike(blogPosts.content, pattern),
+      ),
+    ))
+    .orderBy(desc(blogPosts.createdAt))
+    .limit(5)
 }
 
 export async function getAdminBlogPosts(page = 1, limit = 20) {

@@ -1,9 +1,11 @@
 import type { MetadataRoute } from "next"
 import { db } from "@/lib/db"
-import { blogPosts, user } from "@/lib/db/schema"
+import { blogPosts, glossaryEntries, user } from "@/lib/db/schema"
 import { eq } from "drizzle-orm"
+import { createGlossarySlug } from "@/lib/glossary-slug"
 
 const BASE = "https://dilbilim.org.tr"
+export const revalidate = 3600
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const now = new Date()
@@ -36,6 +38,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   // Dynamic blog posts
   let blogEntries: MetadataRoute.Sitemap = []
   let profileEntries: MetadataRoute.Sitemap = []
+  let glossaryPages: MetadataRoute.Sitemap = []
   try {
     const posts = await db
       .select({ slug: blogPosts.slug, updatedAt: blogPosts.updatedAt })
@@ -66,5 +69,22 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     // Profile column may not exist until the first profile request after deployment.
   }
 
-  return [...staticPages, ...blogEntries, ...profileEntries]
+  try {
+    const terms = await db.select({
+      id: glossaryEntries.id,
+      term: glossaryEntries.term,
+      updatedAt: glossaryEntries.updatedAt,
+    }).from(glossaryEntries)
+
+    glossaryPages = terms.map((entry) => ({
+      url: `${BASE}/terim-sozlugu/${createGlossarySlug(entry.term, entry.id)}`,
+      lastModified: entry.updatedAt,
+      changeFrequency: "monthly" as const,
+      priority: 0.65,
+    }))
+  } catch {
+    // DB unavailable at build time — skip dynamic entries
+  }
+
+  return [...staticPages, ...blogEntries, ...profileEntries, ...glossaryPages]
 }

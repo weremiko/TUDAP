@@ -2,11 +2,12 @@
 
 import { db } from '@/lib/db'
 import { glossaryEntries, user } from '@/lib/db/schema'
-import { eq, ilike, or, desc, count, and, sql } from 'drizzle-orm'
+import { eq, ne, ilike, or, desc, count, and, sql } from 'drizzle-orm'
 import { revalidatePath } from 'next/cache'
 import { auth } from '@/lib/auth'
 import { headers } from 'next/headers'
 import { recordModeratorAction } from '@/lib/moderator-audit'
+import { createGlossarySlug, getGlossaryIdFromSlug } from '@/lib/glossary-slug'
 
 async function requireAdminOrModerator() {
   const session = await auth.api.getSession({ headers: await headers() })
@@ -89,6 +90,93 @@ export async function getGlossaryCategories() {
   return ['Tümü', ...rows.map((r) => r.category)]
 }
 
+async function resolveGlossaryDefinition(
+  definition: string,
+  visitedIds: Set<number>,
+  depth = 0,
+): Promise<string> {
+  const reference = definition.match(/^(?:bkz\.?|bakınız)\s+(.+?)[.!?]*$/i)?.[1]?.trim()
+  if (!reference || depth >= 5) return definition
+
+  const [entry] = await db.select({
+    id: glossaryEntries.id,
+    definition: glossaryEntries.definition,
+  }).from(glossaryEntries)
+    .where(ilike(glossaryEntries.term, reference))
+    .limit(1)
+
+  if (!entry || visitedIds.has(entry.id)) return definition
+  visitedIds.add(entry.id)
+  return resolveGlossaryDefinition(entry.definition, visitedIds, depth + 1)
+}
+
+export async function getGlossaryEntryBySlug(slug: string) {
+  const id = getGlossaryIdFromSlug(slug)
+  if (id === null) return null
+
+  const [entry] = await db.select().from(glossaryEntries)
+    .where(eq(glossaryEntries.id, id))
+    .limit(1)
+  if (!entry) return null
+
+  const definition = await resolveGlossaryDefinition(entry.definition, new Set([entry.id]))
+  return {
+    ...entry,
+    resolvedDefinition: definition,
+    canonicalSlug: createGlossarySlug(entry.term, entry.id),
+  }
+}
+
+export async function getRelatedGlossaryEntries(id: number) {
+  const [entry] = await db.select({
+    category: glossaryEntries.category,
+    englishEquivalent: glossaryEntries.englishEquivalent,
+    definition: glossaryEntries.definition,
+  }).from(glossaryEntries)
+    .where(eq(glossaryEntries.id, id))
+    .limit(1)
+  if (!entry) return []
+
+  const reference = entry.definition.match(/^(?:bkz\.?|bakınız)\s+(.+?)[.!?]*$/i)?.[1]?.trim()
+  const sameEnglishEquivalent = entry.englishEquivalent.trim()
+    ? eq(glossaryEntries.englishEquivalent, entry.englishEquivalent)
+    : undefined
+  const relatedCondition = or(
+    eq(glossaryEntries.category, entry.category),
+    sameEnglishEquivalent,
+  )
+
+  const [referenceRows, relatedRows] = await Promise.all([
+    reference
+      ? db.select({
+          id: glossaryEntries.id,
+          term: glossaryEntries.term,
+          category: glossaryEntries.category,
+        }).from(glossaryEntries)
+          .where(and(ne(glossaryEntries.id, id), ilike(glossaryEntries.term, reference)))
+          .limit(1)
+      : Promise.resolve([]),
+    db.select({
+      id: glossaryEntries.id,
+      term: glossaryEntries.term,
+      category: glossaryEntries.category,
+    }).from(glossaryEntries)
+      .where(and(ne(glossaryEntries.id, id), relatedCondition))
+      .orderBy(
+        sql`CASE WHEN ${glossaryEntries.category} = ${entry.category} THEN 0 ELSE 1 END`,
+        glossaryEntries.term,
+      )
+      .limit(6),
+  ])
+
+  const seen = new Set<number>([id])
+  return [...referenceRows, ...relatedRows].filter((related) => {
+    if (seen.has(related.id)) return false
+    seen.add(related.id)
+    return true
+  }).slice(0, 6)
+}
+
 // Admin-only mutations
 export async function addGlossaryEntry(data: {
   term: string
@@ -102,6 +190,7 @@ export async function addGlossaryEntry(data: {
   await recordModeratorAction(actor.id, 'create', 'glossary-entry', undefined, data.term)
   revalidatePath('/terim-sozlugu')
   revalidatePath('/admin/sozluk')
+  revalidatePath('/sitemap.xml')
 }
 
 export async function updateGlossaryEntry(id: number, data: {
@@ -116,6 +205,7 @@ export async function updateGlossaryEntry(id: number, data: {
   await recordModeratorAction(actor.id, 'update', 'glossary-entry', id, data.term)
   revalidatePath('/terim-sozlugu')
   revalidatePath('/admin/sozluk')
+  revalidatePath('/sitemap.xml')
 }
 
 export async function deleteGlossaryEntry(id: number) {
@@ -124,6 +214,7 @@ export async function deleteGlossaryEntry(id: number) {
   await recordModeratorAction(actor.id, 'delete', 'glossary-entry', id)
   revalidatePath('/terim-sozlugu')
   revalidatePath('/admin/sozluk')
+  revalidatePath('/sitemap.xml')
 }
 
 export async function bulkImportGlossary(entries: {
@@ -146,6 +237,7 @@ export async function bulkImportGlossary(entries: {
   await recordModeratorAction(actor.id, 'bulk-import', 'glossary-entry', undefined, `${rows.length} kayıt`)
   revalidatePath('/terim-sozlugu')
   revalidatePath('/admin/sozluk')
+  revalidatePath('/sitemap.xml')
   return { inserted: rows.length }
 }
 

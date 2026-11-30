@@ -13,6 +13,7 @@ import { Search, ArrowLeft, ChevronLeft, ChevronRight, Lightbulb } from "lucide-
 import { SiteHeader } from "@/components/site-header"
 import { SiteFooter } from "@/components/site-footer"
 import { getGlossaryPage, getGlossaryCategories } from "@/app/actions/glossary"
+import { createGlossarySlug } from "@/lib/glossary-slug"
 
 type Term = { id: number; term: string; definition: string; category: string; englishEquivalent: string; phonetic: string }
 
@@ -190,7 +191,14 @@ export default function GlossaryPage() {
                   <div className="space-y-2">
                     <div className="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-2">
                       <div className="flex items-baseline gap-3 flex-wrap">
-                        <h3 className="text-lg sm:text-xl font-serif font-bold text-foreground">{item.term}</h3>
+                        <h3 className="text-lg sm:text-xl font-serif font-bold text-foreground">
+                          <Link
+                            href={`/terim-sozlugu/${createGlossarySlug(item.term, item.id)}`}
+                            className="hover:text-primary transition-colors"
+                          >
+                            {item.term}
+                          </Link>
+                        </h3>
                         {item.phonetic && <span className="text-sm font-mono text-primary">{item.phonetic}</span>}
                         {item.englishEquivalent && <span className="text-xs text-muted-foreground italic">{item.englishEquivalent}</span>}
                       </div>
