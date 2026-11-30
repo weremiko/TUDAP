@@ -19,10 +19,6 @@ function getDescription(text: string) {
   return normalized.length > 160 ? `${normalized.slice(0, 157).trimEnd()}...` : normalized
 }
 
-function getTurkishExample(term: string, definition: string) {
-  return `Dilbilimci, “${term}” terimini “${definition}” anlamında kullandı.`
-}
-
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { slug } = await params
   const entry = await getGlossaryEntryBySlug(slug)
@@ -104,13 +100,6 @@ export default async function GlossaryTermPage({ params }: Props) {
             <h1 className="font-serif text-3xl font-bold text-foreground sm:text-4xl">{entry.term}</h1>
             <p className="text-lg leading-relaxed text-foreground">{entry.resolvedDefinition}</p>
           </header>
-
-          <section aria-labelledby="turkish-example" className="space-y-3">
-            <h2 id="turkish-example" className="font-serif text-2xl font-semibold">Türkçe örnek</h2>
-            <blockquote className="rounded-lg border-l-4 border-primary bg-muted/40 p-4 leading-relaxed">
-              {getTurkishExample(entry.term, entry.resolvedDefinition)}
-            </blockquote>
-          </section>
 
           <section aria-labelledby="related-terms" className="space-y-3">
             <h2 id="related-terms" className="font-serif text-2xl font-semibold">İlişkili terimler</h2>
