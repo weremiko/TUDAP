@@ -21,6 +21,9 @@ const NAV_LINKS = [
   { href: "/iletisim", label: "İletişim" },
 ]
 
+<script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-2807681549200377"
+     crossorigin="anonymous"></script>
+
 // Maps TR paths to EN equivalents and vice versa
 const LANG_MAP: Record<string, string> = {
   "/":           "/en",
