@@ -1,18 +1,9 @@
-import Link from "next/link"
-import { Button } from "@/components/ui/button"
-import { ArrowRight } from "lucide-react"
-import { SiteHeader } from "@/components/site-header"
-import { SiteFooter } from "@/components/site-footer"
-import { HomeTabs } from "@/components/home-tabs"
-import { HomeBlogSlider } from "@/components/home-blog-slider"
-import { HomeGlossarySearch } from "@/components/home-glossary-search"
-import { HomeRoadmap } from "@/components/home-roadmap"
-import { HomeHeroCopy } from "@/components/home-hero-copy"
-import { getBlogPosts } from "@/app/actions/blog"
+import { getBlogPosts, getBlogPostBySlug } from "@/app/actions/blog"
 import { getActiveAnnouncement } from "@/app/actions/announcements"
 import { getEvents } from "@/app/actions/events"
 import { getPageSections } from "@/app/actions/page-content"
-import { AnnouncementPopup } from "@/components/announcement-popup"
+import { Edition } from "@/components/home-edition/atlas"
+import { coverFor, safeLink } from "@/components/home-edition/model"
 import { serializeJsonLd } from "@/lib/structured-data"
 import type { Metadata } from "next"
 
@@ -86,79 +77,64 @@ const homepageJsonLd = [
   },
 ]
 
+const zone = "Europe/Istanbul"
+const dateKey = new Intl.DateTimeFormat("sv-SE", { timeZone: zone })
+const month = new Intl.DateTimeFormat("tr-TR", { month: "short", timeZone: zone })
+const postDate = new Intl.DateTimeFormat("tr-TR", { dateStyle: "long", timeZone: zone })
+const day = new Intl.DateTimeFormat("tr-TR", { dateStyle: "long", timeZone: zone })
+const kinds: Record<string, string> = { article: "Yazı", audio: "Ses", video: "Video", slides: "Sunum", document: "Belge" }
+
 export default async function Home() {
-  const [{ posts: latestPosts }, announcement, allEvents, homeSections] = await Promise.all([
+  const [{ posts }, announcement, allEvents, sections, peopleSections] = await Promise.all([
     getBlogPosts(1, 6, true),
     getActiveAnnouncement(),
     getEvents(),
     getPageSections("anasayfa"),
+    getPageSections("takimimiz"),
   ])
-  const home = Object.fromEntries(homeSections.map(({ key, content }) => [key, content]))
-  const today = new Date()
-  today.setHours(0, 0, 0, 0)
-  const upcomingEvents = allEvents.filter((event) => new Date(event.endDate ?? event.date) >= today)
+  const home: Record<string, string> = Object.fromEntries(sections.map(({ key, content }) => [key, content]))
+  const today = dateKey.format(new Date())
+  const events = allEvents
+    .filter((event) => dateKey.format(event.endDate && event.endDate > event.date ? event.endDate : event.date) >= today)
+    .slice(0, 3)
+    .map((event) => ({
+      title: event.title,
+      month: month.format(event.date),
+      start: dateKey.format(event.date),
+      end: event.endDate && event.endDate > event.date && dateKey.format(event.endDate) !== dateKey.format(event.date)
+        ? day.format(event.endDate)
+        : "",
+      href: safeLink(event.url, safeLink(home.resource_agenda_href, "/ajanda")),
+      location: event.location || "",
+      organizer: event.organizer || "",
+      description: event.description || "",
+    }))
+  const originSlug = "tudap-nasil-dogdu"
+  const origin = posts.some((post) => post.slug === originSlug) ? null : await getBlogPostBySlug(originSlug)
+  const visiblePosts = origin?.published && origin.submissionStatus === "approved" ? [...posts, origin] : posts
+  const stories = visiblePosts.map((post) => ({
+    title: post.title,
+    slug: post.slug,
+    href: "/blog/" + post.slug,
+    excerpt: post.excerpt || "",
+    kind: kinds[post.contentType] || "İçerik",
+    cover: coverFor(post.slug),
+    author: post.authorName || "",
+    topic: (post.tags || "").split(",")[0].trim(),
+    day: postDate.format(post.createdAt),
+  }))
+  const people = Object.fromEntries(
+    peopleSections
+      .filter((section) => ["kurucu", "akademik_danisman"].includes(section.key))
+      .map((section) => [section.key, section.content]),
+  )
 
   return (
-    <div className="min-h-screen bg-background flex flex-col">
-      {homepageJsonLd.map((schema, i) => (
-        <script key={i} type="application/ld+json" dangerouslySetInnerHTML={{ __html: serializeJsonLd(schema) }} />
+    <>
+      {homepageJsonLd.map((schema, index) => (
+        <script key={index} type="application/ld+json" dangerouslySetInnerHTML={{ __html: serializeJsonLd(schema) }} />
       ))}
-      <SiteHeader />
-      <AnnouncementPopup announcement={announcement} />
-
-      {/* Hero */}
-      <section className="border-y border-border/80 bg-muted/20">
-        <div className="container mx-auto min-h-[570px] max-w-6xl px-4 py-20 sm:px-6 lg:px-8 lg:py-28">
-          <div className="max-w-4xl">
-            <div className="mb-7 flex items-center gap-3 text-xs font-medium uppercase tracking-[0.22em] text-accent">
-              <span className="h-px w-8 bg-accent" />
-              {home.hero_eyebrow}
-            </div>
-            <HomeHeroCopy headlines={home.hero_headlines} />
-            <p className="mt-7 max-w-lg text-lg leading-relaxed text-muted-foreground">
-              {home.hero_description}
-            </p>
-            <div className="mt-9 flex flex-wrap items-center gap-4">
-              <Link href={home.hero_primary_href}>
-                <Button size="lg" className="h-12 rounded-full px-7 text-sm font-medium">
-                  {home.hero_primary_label}
-                  <ArrowRight className="ml-2 h-4 w-4" />
-                </Button>
-              </Link>
-              <Link href={home.hero_secondary_href} className="text-sm font-medium text-foreground underline decoration-border underline-offset-4 transition-colors hover:text-accent hover:decoration-accent">
-                {home.hero_secondary_label}
-              </Link>
-            </div>
-          </div>
-          <div className="mt-12 flex flex-wrap gap-x-8 gap-y-3 border-t border-border pt-5 text-sm text-muted-foreground">
-            {[1, 2, 3].map((index) => <span key={index}><strong className="font-semibold text-foreground">{home[`stat_${index}_value`]}</strong> {home[`stat_${index}_label`]}</span>)}
-          </div>
-        </div>
-        <div className="container mx-auto max-w-6xl border-t border-border px-4 py-4 sm:px-6 lg:px-8">
-          <form action="/terim-sozlugu" className="flex max-w-xl items-center gap-3">
-            <label htmlFor="hero-term-search" className="sr-only">{home.term_search_label}</label>
-            <span className="text-xs uppercase tracking-[0.18em] text-muted-foreground">{home.term_search_label}</span>
-            <input id="hero-term-search" name="q" type="search" placeholder={home.term_search_placeholder} className="min-w-0 flex-1 border-0 border-b border-border bg-transparent px-1 py-2 text-sm text-foreground outline-none placeholder:text-muted-foreground focus:border-accent" />
-            <button type="submit" className="text-sm font-medium text-accent hover:underline">{home.term_search_button}</button>
-          </form>
-        </div>
-      </section>
-
-      <HomeRoadmap events={upcomingEvents} content={home} />
-
-      {/* Tool cards */}
-      <section className="container mx-auto px-4 sm:px-6 lg:px-8 max-w-6xl py-16 sm:py-20">
-        <div className="mb-10 space-y-1">
-          <p className="text-xs uppercase tracking-widest text-muted-foreground">{home.tools_eyebrow}</p>
-          <h2 className="text-2xl font-serif font-bold text-foreground">{home.tools_title}</h2>
-        </div>
-        <HomeTabs content={home} />
-      </section>
-
-      <HomeBlogSlider posts={latestPosts} content={home} />
-      <HomeGlossarySearch content={home} />
-
-      <SiteFooter />
-    </div>
+      <Edition home={home} stories={stories} events={events} people={people} announcement={announcement} />
+    </>
   )
 }

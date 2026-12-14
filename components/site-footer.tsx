@@ -2,6 +2,7 @@
 
 import Link from "next/link"
 import { usePathname } from "next/navigation"
+import type { ReactNode } from "react"
 import { OPEN_COOKIE_SETTINGS_EVENT } from "@/components/cookie-consent"
 
 const TOOL_LINKS = [
@@ -40,7 +41,7 @@ const LEGAL_LINKS_EN = [
   { href: "/en/cookie-policy", label: "Cookie policy" },
 ]
 
-export function SiteFooter() {
+export function SiteFooter({ children }: { children?: ReactNode }) {
   const isEnglish = usePathname().startsWith("/en")
   const toolLinks = isEnglish ? TOOL_LINKS_EN : TOOL_LINKS
   const platformLinks = isEnglish ? PLATFORM_LINKS_EN : PLATFORM_LINKS
@@ -126,6 +127,7 @@ export function SiteFooter() {
             <p className="text-xs text-muted-foreground">dilbilim.org.tr</p>
           </div>
         </div>
+        {children}
       </div>
     </footer>
   )
