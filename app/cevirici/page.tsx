@@ -1,11 +1,15 @@
 import type { Metadata } from "next"
 import { TranscriberPage } from "@/components/transcriber-page"
 import { serializeJsonLd } from "@/lib/structured-data"
+import { auth } from "@/lib/auth"
+import { headers } from "next/headers"
+import { redirect } from "next/navigation"
 
 const BASE = "https://dilbilim.org.tr"
 
 export const metadata: Metadata = {
   title: "Türkçe IPA Çevirici — Sesbilimsel Transkripsiyon Aracı | TÜDAP",
+  robots: { index: false, follow: false },
   description:
     "Türkçe metinleri IPA (Uluslararası Fonetik Alfabe) formatına ücretsiz dönüştürün. Damaksıllaşma, sözcük sonu ötümsüzleşme, ünlü uyumu kuralları dahil akademik geniş transkripsiyon.",
   keywords: [
@@ -62,7 +66,10 @@ const jsonLd = {
   ],
 }
 
-export default function TranscriberRoute() {
+export default async function TranscriberRoute() {
+  const session = await auth.api.getSession({ headers: await headers() })
+  if (!session?.user) redirect('/sign-in?callbackUrl=%2Fcevirici')
+
   return (
     <>
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: serializeJsonLd(jsonLd) }} />
