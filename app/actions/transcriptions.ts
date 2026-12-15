@@ -17,8 +17,10 @@ async function checkAdminOrModerator() {
 }
 
 export async function getCustomTranscriptions() {
-  const rows = await db.select().from(customTranscriptions).orderBy(desc(customTranscriptions.createdAt))
-  return rows
+  const session = await auth.api.getSession({ headers: await headers() })
+  if (!session?.user) throw new Error('Unauthorized')
+
+  return db.select().from(customTranscriptions).orderBy(desc(customTranscriptions.createdAt))
 }
 
 export async function addCustomTranscription(data: {
@@ -92,7 +94,7 @@ export async function updateCustomTranscription(
   await recordModeratorAction(userId, 'update', 'fixed-transcription', id, data.input.trim())
   
   revalidatePath('/admin/sabit-ceviriler')
-  revalidateTag('custom-transcriptions')
+  revalidateTag('custom-transcriptions', 'max')
 }
 
 export async function deleteCustomTranscription(id: number) {
@@ -100,5 +102,5 @@ export async function deleteCustomTranscription(id: number) {
   await db.delete(customTranscriptions).where(eq(customTranscriptions.id, id))
   await recordModeratorAction(userId, 'delete', 'fixed-transcription', id)
   revalidatePath('/admin/sabit-ceviriler')
-  revalidateTag('custom-transcriptions')
+  revalidateTag('custom-transcriptions', 'max')
 }

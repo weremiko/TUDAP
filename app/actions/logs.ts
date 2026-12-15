@@ -7,7 +7,6 @@ import { auth } from '@/lib/auth'
 import { headers } from 'next/headers'
 import { ensureModeratorAuditTable } from '@/lib/moderator-audit'
 
-const ANONYMOUS_MINUTE_LIMIT = 10
 const MEMBER_MINUTE_LIMIT = 60
 
 let queryRateColumnsReady: Promise<void> | null = null
@@ -45,13 +44,14 @@ export async function saveQueryLog(data: {
   charCount: number
 }) {
   try {
-    await ensureQueryRateColumns()
     const requestHeaders = await headers()
     const session = await auth.api.getSession({ headers: requestHeaders })
+    if (!session?.user) return
+    await ensureQueryRateColumns()
     await db.insert(queryLogs).values({
       ...data,
       ipAddress: getClientIp(requestHeaders),
-      userId: session?.user?.id ?? null,
+      userId: session.user.id,
     })
   } catch {
     // Silently fail — logging should never break the main UX
@@ -118,26 +118,16 @@ export async function getModeratorActionLogs(page = 1) {
   return { rows, total: Number(total), pages: Math.max(1, Math.ceil(Number(total) / perPage)) }
 }
 
-// Anonymous: 10/minute by IP. Members: 60/minute.
-// Admins and moderators are intentionally unlimited.
+// Authenticated members are limited by account; admins and moderators are unlimited.
 export async function checkQueryLimit(): Promise<{ allowed: boolean; remaining: number }> {
-  await ensureQueryRateColumns()
   const requestHeaders = await headers()
   const session = await auth.api.getSession({ headers: requestHeaders })
+  if (!session?.user) throw new Error('Unauthorized')
 
-  let subject: ReturnType<typeof eq>
-  let minuteLimit: number
-
-  if (session?.user) {
-    const role = await getUserRole(session.user.id)
-    if (role === 'admin' || role === 'moderator') {
-      return { allowed: true, remaining: -1 }
-    }
-    subject = eq(queryLogs.userId, session.user.id)
-    minuteLimit = MEMBER_MINUTE_LIMIT
-  } else {
-    subject = eq(queryLogs.ipAddress, getClientIp(requestHeaders))
-    minuteLimit = ANONYMOUS_MINUTE_LIMIT
+  await ensureQueryRateColumns()
+  const role = await getUserRole(session.user.id)
+  if (role === 'admin' || role === 'moderator') {
+    return { allowed: true, remaining: -1 }
   }
 
   const now = new Date()
@@ -145,9 +135,9 @@ export async function checkQueryLimit(): Promise<{ allowed: boolean; remaining: 
   const [{ minuteCount }] = await db
     .select({ minuteCount: count() })
     .from(queryLogs)
-    .where(and(subject, gte(queryLogs.createdAt, minuteStart)))
+    .where(and(eq(queryLogs.userId, session.user.id), gte(queryLogs.createdAt, minuteStart)))
 
-  const minuteRemaining = Math.max(0, minuteLimit - Number(minuteCount))
+  const minuteRemaining = Math.max(0, MEMBER_MINUTE_LIMIT - Number(minuteCount))
   return {
     allowed: minuteRemaining > 0,
     remaining: minuteRemaining,
