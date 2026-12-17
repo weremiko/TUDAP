@@ -23,7 +23,7 @@ function getDescription(text: string) {
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { slug } = await params
   const entry = await getGlossaryEntryBySlug(slug)
-  if (!entry) return { title: 'Terim bulunamadı | Dilbilim Derneği' }
+  if (!entry) return { title: 'Terim bulunamadı | TÜDAP' }
 
   const canonical = `${BASE_URL}/terim-sozlugu/${entry.canonicalSlug}`
   const description = getDescription(entry.resolvedDefinition)

@@ -11,7 +11,7 @@ export const metadata: Metadata = {
 const SECTIONS = [
   {
     title: "Toplanan Veriler",
-    body: "TÜDAP, girdilerinizi ve transkripsiyon çıktılarını anonim olarak günlüğe kaydeder. Bu veriler yalnızca platform geliştirmesi, kullanım analizi ve kalite kontrol amacıyla saklanır. Giriş yaptığınız takdirde işlemleriniz hesabınızla ilişkilendirilir; giriş yapmayarak da anonim şekilde kullanabilirsiniz.",
+    body: "Sesbilimsel Abece Çeviricisi için giriş yapmanız gerekir. Sorgu günlüklerinde gönderdiğiniz metin, IPA çıktısı, karakter sayısı, çevriyazı türü, sorgu zamanı, IP adresi ve kullanıcı kimliğiniz kaydedilir. Bu kayıtlar kullanım analizi, sorgu sınırlarının uygulanması ve kalite kontrolü için kullanılır.",
   },
   {
     title: "Hata Raporları",
@@ -27,7 +27,7 @@ const SECTIONS = [
   },
   {
     title: "Çerezler ve Yerel Depolama",
-    body: "Better Auth, oturum açma ve güvenlik için gerekli oturum çerezlerini kullanır. Transkripsiyon taslağı ve tercihleri ile duyuru kapatma bilgisi tarayıcınızın localStorage alanında tutulabilir. Anonim site kullanım istatistikleri için rastgele ziyaretçi ve oturum kimlikleri, ziyaret edilen sayfa, harici yönlendiren sitenin alan adı, cihaz/tarayıcı kategorisi ve zaman bilgisi yalnızca çerez tercih bandında kabul etmeniz hâlinde kendi PostgreSQL veritabanımızda saklanır. IP adresi, tam kullanıcı aracısı veya hesap bilgisi bu istatistik kayıtlarına eklenmez. Google Tag Manager kapsayıcısı ve Google AdSense reklam kodu da yalnızca kabul etmeniz hâlinde yüklenir; kapsayıcıdaki etiketler Google’ın kendi gizlilik açıklamalarına göre veri işleyebilir. Tercihinizi reddetmeye çevirmeniz yeni ölçümü durdurur ve istatistik çerezlerini siler; tercihinizi sayfa altındaki Çerez tercihleri bağlantısından değiştirebilirsiniz.",
+    body: "Better Auth, oturum açma ve güvenlik için gerekli oturum çerezlerini kullanır. Son çevriyazı taslağı, sonucu ve tercihleriniz ile duyuru kapatma bilgisi tarayıcınızın localStorage alanında tutulabilir. Anonim site kullanım istatistikleri için rastgele ziyaretçi ve oturum kimlikleri, ziyaret edilen sayfa, harici yönlendiren sitenin alan adı, cihaz/tarayıcı kategorisi ve zaman bilgisi yalnızca çerez tercih bandında kabul etmeniz hâlinde kendi PostgreSQL veritabanımızda saklanır. IP adresi, tam kullanıcı aracısı veya hesap bilgisi bu istatistik kayıtlarına eklenmez. Google Tag Manager kapsayıcısı ve Google AdSense reklam kodu da yalnızca kabul etmeniz hâlinde yüklenir; kapsayıcıdaki etiketler Google’ın kendi gizlilik açıklamalarına göre veri işleyebilir. Tercihinizi reddetmeye çevirmeniz yeni ölçümü durdurur ve istatistik çerezlerini siler; tercihinizi sayfa altındaki Çerez tercihleri bağlantısından değiştirebilirsiniz.",
   },
   {
     title: "Üçüncü Taraf Hizmetler",

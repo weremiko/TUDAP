@@ -26,7 +26,7 @@ const FAQ = [
   },
   {
     q: "IPA transkripsiyon aracı hangi dili destekliyor?",
-    a: "Araç öncelikle Türkiye Türkçesi için tasarlanmıştır. Çıktılar Türkçenin sesbilimsel kurallarına göre üretilir; özel durumlarda uzman denetimi önerilir.",
+    a: "Araç Türkiye Türkçesi için tasarlanmıştır. Ücretsiz TÜDAP hesabınızla giriş yaparak kullanabilirsiniz.",
   },
   {
     q: "Transkripsiyon sonuçları ne kadar doğru?",

@@ -1,3 +1,4 @@
+import {SectionCover} from "@/components/section-cover"
 import type { Metadata } from 'next'
 import { getEvents } from '@/app/actions/events'
 import { SiteHeader } from '@/components/site-header'
@@ -43,8 +44,9 @@ export const metadata: Metadata = {
 
 export default async function AjandaPage() {
   const events = await getEvents()
-  const now = new Date()
-  const isPastEvent = (event: (typeof events)[number]) => new Date(event.endDate ?? event.date) < now
+  const day=new Intl.DateTimeFormat("sv-SE",{timeZone:"Europe/Istanbul"})
+  const now = day.format(new Date())
+  const isPastEvent = (event: (typeof events)[number]) => day.format(event.endDate ?? event.date) < now
   const eventGroups = [
     { title: 'Yaklaşan Etkinlikler', events: events.filter((event) => !isPastEvent(event)) },
     { title: 'Geçmiş Etkinlikler', events: events.filter(isPastEvent).reverse() },
@@ -81,20 +83,15 @@ export default async function AjandaPage() {
         <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: serializeJsonLd(eventListJsonLd) }} />
       )}
       <SiteHeader />
-      <main className="container mx-auto px-4 sm:px-6 lg:px-8 max-w-3xl py-14 flex-1">
-        <div className="space-y-2 mb-10">
-          <p className="text-xs uppercase tracking-widest text-accent font-medium">Platform</p>
-          <h1 className="text-3xl md:text-4xl font-serif font-bold text-foreground">Türkiye Dilbilim Ajandası</h1>
-          <p className="text-base text-muted-foreground mt-3">
-            Dilbilim alanında düzenlenen tüm seminerler, konferanslar, çalıştaylar ve etkinlikleri burada takip edebilirsiniz.
-          </p>
-        </div>
+      <SectionCover art="salon" title="Türkiye Dilbilim Ajandası"><p>Türkiye’deki dilbilim seminerleri, konferanslar ve çalıştaylar.
+          </p></SectionCover>
+      <main className="container mx-auto px-4 sm:px-6 lg:px-8 max-w-6xl py-14 flex-1">
 
         {/* Duyuru Bilgisi */}
         <Alert className="mb-8 border-l-4 border-l-accent bg-accent/5">
           <Mail className="h-4 w-4" />
           <AlertDescription>
-            <span className="font-medium">Etkinlik duyurusu yapmak mı istiyorsunuz?</span> Lütfen <span className="font-semibold text-accent">iletisim@dilbilim.org.tr</span> adresine e-posta göndererek etkinlik detaylarını paylaşın. En kısa sürede eklenecektir.
+            <p>Ajandada yer almasını istediğiniz etkinliğin adını, tarihini ve bağlantısını <a href="mailto:iletisim@dilbilim.org.tr" className="font-semibold text-accent">iletisim@dilbilim.org.tr</a> adresine gönderebilirsiniz.</p>
           </AlertDescription>
         </Alert>
 
@@ -118,24 +115,25 @@ export default async function AjandaPage() {
                 <Card key={event.id} className={`p-6 transition border-l-4 border-l-chart-1 ${past ? 'opacity-75' : 'hover:shadow-lg'}`}>
                   <div className="flex items-start gap-6">
                     {/* Tarih Kutusu */}
-                    <div className="text-center min-w-max py-3 px-4 bg-muted rounded-lg shrink-0">
+                    <div className="event-day text-center min-w-max py-3 px-4 bg-muted rounded-lg shrink-0">
                       <div className="text-xs text-muted-foreground font-mono uppercase">
-                        {eventDate.toLocaleDateString('tr-TR', { month: 'short' })}
+                        {eventDate.toLocaleDateString('tr-TR', { month: 'short',timeZone:'Europe/Istanbul' })}
                       </div>
                       <div className="text-3xl font-bold leading-none my-1">
-                        {eventDate.getDate()}
+                        {eventDate.toLocaleDateString("tr-TR",{day:"numeric",timeZone:"Europe/Istanbul"})}
                       </div>
+                      <div className="text-xs text-muted-foreground">{eventDate.toLocaleDateString('tr-TR',{timeZone:'Europe/Istanbul',year:'numeric'})}</div>
                       <div className="text-xs text-muted-foreground">
-                        {eventDate.toLocaleTimeString('tr-TR', { hour: '2-digit', minute: '2-digit' })}
+                        {eventDate.toLocaleTimeString('tr-TR', { timeZone:'Europe/Istanbul',hour: '2-digit', minute: '2-digit' })}
                       </div>
                       {event.endDate && (() => {
                         const ed = new Date(event.endDate)
-                        const sameDay = ed.toDateString() === eventDate.toDateString()
+                        const sameDay = day.format(ed)===day.format(eventDate)
                         return (
                           <div className="text-xs text-muted-foreground mt-1 pt-1 border-t border-border">
                             {sameDay
-                              ? `— ${ed.toLocaleTimeString('tr-TR', { hour: '2-digit', minute: '2-digit' })}`
-                              : `— ${ed.getDate()} ${ed.toLocaleDateString('tr-TR', { month: 'short' })}`
+                              ? `— ${ed.toLocaleTimeString('tr-TR', { timeZone:'Europe/Istanbul',hour: '2-digit', minute: '2-digit' })}`
+                              : `— ${ed.toLocaleDateString("tr-TR",{day:"numeric",timeZone:"Europe/Istanbul"})} ${ed.toLocaleDateString('tr-TR', { month: 'short',timeZone:'Europe/Istanbul' })}`
                             }
                           </div>
                         )

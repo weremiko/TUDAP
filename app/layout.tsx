@@ -1,3 +1,5 @@
+import { MenuProvider } from "@/components/site-header"
+import { getPageSections } from "@/app/actions/page-content"
 import type React from "react"
 import type { Metadata, Viewport } from "next"
 import { headers } from "next/headers"
@@ -96,6 +98,8 @@ const structuredData = [
 
 export default async function RootLayout({ children }: { children: React.ReactNode }) {
   const requestHeaders = await headers()
+  const rows=await getPageSections("anasayfa")
+  const menu=Object.fromEntries(rows.filter(({key}) => /^(tool_(transcriber|glossary)_(href|title|desc)|resource_(blog|agenda)_href|platform_(team|about)_href)$/.test(key)).map(({key,content})=>[key,content]))
   const maintenanceAdmin = requestHeaders.get('x-tudap-maintenance-admin') === 'true'
   const maintenanceLocale = requestHeaders.get('x-tudap-maintenance-locale')
 
@@ -119,7 +123,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
             </a>
           </div>
         )}
-        {children}
+        <MenuProvider home={menu}>{children}</MenuProvider>
         <CookieConsent />
       </body>
     </html>

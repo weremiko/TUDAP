@@ -59,7 +59,7 @@ export async function saveErrorReport(data: {
     const requestHeaders = await headers()
     const identifier = requestHeaders.get('x-forwarded-for')?.split(',')[0]?.trim() || 'anonymous'
     if (!reportRateAllowed(identifier)) throw new Error('Çok fazla hata raporu gönderildi')
-    if (!data.challenge || !data.challengeSignature || !data.challengeAnswer || !validateChallenge(data.challenge, data.challengeSignature, data.challengeAnswer)) {
+    if (!data.challenge || !data.challengeSignature || !data.challengeAnswer || !validateMathChallenge(data.challenge, data.challengeSignature, data.challengeAnswer)) {
       throw new Error('İnsan doğrulaması başarısız')
     }
     const message = typeof data.message === 'string' ? data.message.trim() : ''

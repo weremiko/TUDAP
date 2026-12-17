@@ -10,7 +10,6 @@
  */
 
 import { NextRequest, NextResponse } from "next/server"
-import { auth } from "@/lib/auth"
 
 // ── Strict CORS configuration ─────────────────────────────────────────────────
 const ALLOWED_ORIGIN = process.env.NEXT_PUBLIC_SITE_URL ?? "https://dilbilim.org.tr"
@@ -79,11 +78,6 @@ export async function POST(req: NextRequest) {
 
   if (origin && origin !== ALLOWED_ORIGIN) {
     return NextResponse.json({ error: "İzin verilmeyen origin." }, { status: 403, headers })
-  }
-
-  const session = await auth.api.getSession({ headers: req.headers })
-  if (!session?.user) {
-    return NextResponse.json({ error: "Oturum açmanız gerekiyor." }, { status: 401, headers })
   }
 
   // 1. Rate limiting

@@ -1,34 +1,21 @@
 "use client"
 
-import { useState } from "react"
-import Link from "next/link"
-import { usePathname, useRouter } from "next/navigation"
-import { Menu, X, ChevronDown, LogIn, LogOut, LayoutDashboard, Globe, UserCircle } from "lucide-react"
-import { Button } from "@/components/ui/button"
+import { createContext, useContext, useEffect, useRef, useState } from "react"
+import { usePathname } from "next/navigation"
+import { BookOpen, ChevronDown, Compass, Globe2, Languages, Menu, X } from "lucide-react"
 import { authClient } from "@/lib/auth-client"
-
-const TOOL_LINKS = [
-  { href: "/cevirici",      label: "Sesbilimsel Abece Çeviricisi" },
-  { href: "/terim-sozlugu", label: "Dilbilim Terimleri Sözlüğü" },
-  { href: "/pusula",        label: "Dilbilim Pusulası" },
-]
-
-const NAV_LINKS = [
-  { href: "/blog",     label: "Blog" },
-  { href: "/ajanda",   label: "Ajanda" },
-  { href: "/hakkinda", label: "Hakkında" },
-  { href: "/takimimiz", label: "Takımımız" },
-  { href: "/iletisim", label: "İletişim" },
-]
-
-// Maps TR paths to EN equivalents and vice versa
+import { safeLink } from "./home-edition/model"
+import { accountUrl, type Destination } from "@/lib/access-path"
+import s from "./home-edition/home.module.css"
 const LANG_MAP: Record<string, string> = {
-  "/":           "/en",
-  "/hakkinda":   "/en/about",
-  "/iletisim":   "/en/contact",
-  "/cevirici":   "/en/transcriber",
-  "/en":         "/",
-  "/en/about":   "/hakkinda",
+  "/en/cookie-policy": "/cerez-politikasi",
+  "/cerez-politikasi": "/en/cookie-policy",
+  "/": "/en",
+  "/hakkinda": "/en/about",
+  "/iletisim": "/en/contact",
+  "/cevirici": "/en/transcriber",
+  "/en": "/",
+  "/en/about": "/hakkinda",
   "/en/contact": "/iletisim",
   "/en/transcriber": "/cevirici",
   "/en/privacy-policy": "/gizlilik-politikasi",
@@ -39,192 +26,220 @@ const LANG_MAP: Record<string, string> = {
   "/en/brand": "/kurumsal-kimlik",
 }
 
-function LangSwitcher({ pathname }: { pathname: string }) {
-  const isEn = pathname.startsWith("/en")
-  const target = LANG_MAP[pathname] ?? (isEn ? "/" : "/en")
+function Brand({ en }: { en: boolean }) {
   return (
-    <Link
-      href={target}
-      className="flex items-center gap-1.5 text-xs font-medium text-muted-foreground hover:text-foreground transition-colors border border-border rounded-md px-2.5 py-1.5"
-      title={isEn ? "Türkçeye geç" : "Switch to English"}
-    >
-      <Globe className="h-3.5 w-3.5" />
-      {isEn ? "TR" : "EN"}
-    </Link>
+    <a href={en ? "/en" : "/"} aria-label={en ? "TÜDAP home" : "TÜDAP ana sayfa"} className={s.brand}>
+      <span>
+        <img src="/tudap-symbol.png" width="48" height="48" alt="" />
+      </span>
+      TÜDAP
+    </a>
   )
 }
 
-export function SiteHeader() {
-  const pathname = usePathname()
-  const isEnglish = pathname.startsWith("/en")
-  const toolLinks = isEnglish
-    ? [{ href: "/en/transcriber", label: "Phonetic Transcription" }]
-    : TOOL_LINKS
-  const navLinks = isEnglish
-    ? [{ href: "/en/about", label: "About" }, { href: "/en/contact", label: "Contact" }]
-    : NAV_LINKS
-  const router = useRouter()
-  const [mobileOpen, setMobileOpen] = useState(false)
-  const [toolsDropdownOpen, setToolsDropdownOpen] = useState(false)
-  const { data: session } = authClient.useSession()
+export function navigation(home: Record<string, string>, en = false) {
+  const blog = safeLink(home.resource_blog_href, "/blog")
+  const agenda = safeLink(home.resource_agenda_href, "/ajanda")
+  const about = safeLink(home.platform_about_href, "/hakkinda")
+  const team = safeLink(home.platform_team_href, "/takimimiz")
+  const tools = [
+    {
+      art: "ses",
+      label: "IPA Çevirici",
+      title: home.tool_transcriber_title || "Sesbilimsel Abece Çeviricisi",
+      sub: home.tool_transcriber_desc,
+      href: safeLink(home.tool_transcriber_href, "/cevirici"),
+      icon: Languages,
+    },
+    {
+      art: "kitap",
+      label: "Terim Sözlüğü",
+      title: home.tool_glossary_title || "Dilbilim Terimleri Sözlüğü",
+      sub: home.tool_glossary_desc,
+      href: safeLink(home.tool_glossary_href, "/terim-sozlugu"),
+      icon: BookOpen,
+    },
+    {
+      art: "ufuk",
+      label: "Dilbilim Pusulası",
+      title: "Dilbilim Pusulası",
+      sub: "Hangi dilbilimci tipisin? 20 önermeyle dilbilimdeki yerini bul.",
+      href: "/pusula",
+      icon: Compass,
+    },
+  ]
+  const links = [
+    ["Blog", blog],
+    ["Ajanda", agenda],
+    ["Hakkında", about],
+    ["Takımımız", team],
+    ["İletişim", "/iletisim"],
+  ]
 
-  const role = (session?.user as any)?.role
-  const isStaff = role === "admin" || role === "moderator"
-
-  const handleSignOut = async () => {
-    await authClient.signOut()
-    router.push("/")
-    router.refresh()
+  return {
+    tools: en
+      ? [
+          { ...tools[0], title: "Phonetic transcription", label: "Transcriber", href: "/en/transcriber" },
+          { ...tools[1], title: "Terminology dictionary (TR)", label: "Dictionary (TR)" },
+          { ...tools[2], title: "Dilbilim Pusulası (TR)", label: "Dilbilim Pusulası (TR)" },
+        ]
+      : tools,
+    links: en
+      ? [
+          ["Blog", blog],
+          ["Events", agenda],
+          ["About", "/en/about"],
+          ["Team", team],
+          ["Contact", "/en/contact"],
+        ]
+      : links,
+    blog,
+    agenda,
+    about,
+    team,
   }
+}
 
+export const MenuContent = createContext<Record<string, string>>({})
+export function MenuProvider({ home, children }: { home: Record<string, string>; children: React.ReactNode }) {
+  return <MenuContent.Provider value={home}>{children}</MenuContent.Provider>
+}
+export function SiteHeader({
+  home,
+  returnTo = "/",
+}: {
+  home?: Record<string, string>
+  returnTo?: Destination
+}) {
+  const defaults = useContext(MenuContent)
+  const path = usePathname()
+  const en = path.startsWith("/en") || returnTo === "/en/transcriber"
+  const { tools, links } = navigation(home ?? defaults, en)
+  const active = (href: string) => path === href || path.startsWith(href + "/")
+  const [mobile, setMobile] = useState(false)
+  const header = useRef<HTMLElement>(null)
+  const menu = useRef<HTMLDetailsElement>(null)
+  const toggle = useRef<HTMLButtonElement>(null)
+  const { data: session } = authClient.useSession()
+  const role = (session?.user as { role?: string } | undefined)?.role
+
+  useEffect(() => {
+    setMobile(false)
+    if (menu.current) menu.current.open = false
+  }, [path])
+  useEffect(() => {
+    function outside(e: Event) {
+      if (!(e.target instanceof Node)) return
+      if (menu.current && !menu.current.contains(e.target)) menu.current.open = false
+      if (!header.current?.contains(e.target)) setMobile(false)
+    }
+    function escape(e: KeyboardEvent) {
+      if (e.key !== "Escape") return
+      if (menu.current?.open) {
+        menu.current.open = false
+        menu.current.querySelector("summary")?.focus()
+      } else if (mobile) {
+        setMobile(false)
+        toggle.current?.focus()
+      }
+    }
+    document.addEventListener("keydown", escape)
+    document.addEventListener("pointerdown", outside)
+    document.addEventListener("focusin", outside)
+    return () => {
+      document.removeEventListener("keydown", escape)
+      document.removeEventListener("pointerdown", outside)
+      document.removeEventListener("focusin", outside)
+    }
+  }, [mobile])
   return (
-    <header className="sticky top-0 z-50 border-b border-border/80 bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/85">
-      <div className="h-1 bg-primary" />
-      <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-
-        {/* Desktop */}
-        <div className="hidden md:flex items-center justify-between gap-8 py-3.5">
-
-          <Link href={isEnglish ? "/en" : "/"} className="group flex shrink-0 items-center gap-3">
-            <img src="/tudap-symbol.png" alt="TÜDAP" className="h-10 w-10 object-contain" />
-            <span className="sr-only">{isEnglish ? "Turkish Linguistics Research Platform" : "Türkçe Dilbilim Araştırma Platformu"}</span>
-          </Link>
-
-          <nav className="flex items-center gap-1 rounded-lg border border-border/70 bg-muted/35 p-1">
-            <div className="relative">
-              <button
-                onClick={() => setToolsDropdownOpen(!toolsDropdownOpen)}
-                className={`flex items-center gap-1.5 rounded-md px-3 py-2 text-sm font-medium transition-colors ${toolsDropdownOpen || TOOL_LINKS.some(({ href }) => pathname === href) ? "bg-background text-primary shadow-sm" : "text-foreground hover:bg-background/80 hover:text-primary"}`}
-              >
-                  {isEnglish ? "Tools" : "Araçlar"}
-                <ChevronDown className={`h-3.5 w-3.5 text-muted-foreground transition-transform ${toolsDropdownOpen ? "rotate-180" : ""}`} />
-              </button>
-              {toolsDropdownOpen && (
-                <div className="absolute top-full left-0 mt-2 w-72 rounded-lg border border-border bg-background p-1.5 shadow-xl shadow-foreground/5 z-50">
-                  {toolLinks.map(({ href, label }) => (
-                    <Link
-                      key={href}
-                      href={href}
-                      onClick={() => setToolsDropdownOpen(false)}
-                      className={`block rounded-md px-3 py-2.5 text-sm transition-colors ${
-                        pathname === href ? "bg-primary/10 font-medium text-primary" : "text-foreground hover:bg-muted/60 hover:text-primary"
-                      }`}
-                    >
-                      {label}
-                    </Link>
+    <div className={s.page + " " + s.mast} id="bas" data-tudap={path}>
+      <header className={s.header} ref={header}>
+        <div className={s.top}>
+          <div className={s.identity}>
+            <Brand en={en} />
+            <span>
+              {en ? "Turkish Linguistics" : "Türkçe Dilbilim"}
+              <br />
+              {en ? "Research Platform" : "Araştırma Platformu"}
+            </span>
+          </div>
+          <button
+            type="button"
+            className={s.mobile}
+            ref={toggle}
+            onClick={() => setMobile(!mobile)}
+            aria-expanded={mobile}
+            aria-controls="tudap-nav"
+          >
+            {mobile ? (en ? "Close" : "Kapat") : en ? "Menu" : "Menü"}
+            {mobile ? <X /> : <Menu />}
+          </button>
+          <div className={s.navigation} id="tudap-nav" data-open={mobile}>
+            <nav aria-label={en ? "Main navigation" : "Ana menü"}>
+              <details ref={menu}>
+                <summary data-active={tools.some((t) => active(t.href))}>
+                  {en ? "Tools" : "Araçlar"} <ChevronDown aria-hidden />
+                </summary>
+                <div className={s.dropdown}>
+                  {tools.map(({ title, href, icon: Icon }) => (
+                    <a key={href + title} href={href} aria-current={active(href) ? "page" : undefined}>
+                      <Icon aria-hidden />
+                      {title}
+                    </a>
                   ))}
                 </div>
+              </details>
+              {links.map(([text, href]) => (
+                <a key={text} href={href} aria-current={active(href) ? "page" : undefined}>
+                  {text}
+                </a>
+              ))}
+            </nav>
+            <div className={s.auth}>
+              <a
+                href={
+                  (path === "/sign-in" || path === "/sign-up") &&
+                  (returnTo === "/cevirici" || returnTo === "/en/transcriber")
+                    ? accountUrl(
+                        path === "/sign-up" ? "sign-up" : "sign-in",
+                        en ? "/cevirici" : "/en/transcriber",
+                      )
+                    : (LANG_MAP[path] ?? (en ? "/" : "/en"))
+                }
+                lang={en ? "tr" : "en"}
+                aria-label={en ? "Türkçe" : "English"}
+              >
+                <Globe2 aria-hidden /> {en ? "TR" : "EN"}
+              </a>
+              {session?.user ? (
+                <>
+                  {(role === "admin" || role === "moderator") && (
+                    <a href="/admin">{en ? "Admin" : "Yönetim"}</a>
+                  )}
+                  <a href="/profil">{en ? "Profile" : "Profil"}</a>
+                  <button
+                    onClick={async () => {
+                      await authClient.signOut()
+                      window.location.replace(en ? "/en" : "/")
+                      setMobile(false)
+                    }}
+                  >
+                    {en ? "Sign out" : "Çıkış yap"}
+                  </button>
+                </>
+              ) : (
+                <>
+                  <a href={accountUrl("sign-in", returnTo)}>{en ? "Sign in" : "Giriş yap"}</a>
+                  <a href={accountUrl("sign-up", returnTo)} className={s.register}>
+                    {en ? "Sign up" : "Kayıt ol"}
+                  </a>
+                </>
               )}
             </div>
-
-            {navLinks.map(({ href, label }) => (
-              <Link
-                key={href}
-                href={href}
-                className={`rounded-md px-3 py-2 text-sm font-medium transition-colors ${pathname === href ? "bg-background text-primary shadow-sm" : "text-foreground hover:bg-background/80 hover:text-primary"}`}
-              >
-                {label}
-              </Link>
-            ))}
-          </nav>
-
-          {/* Auth area */}
-          <div className="flex items-center gap-2 border-l border-border pl-5">
-            <LangSwitcher pathname={pathname} />
-            {session?.user ? (
-              <>
-                {isStaff && (
-                  <Button asChild variant="ghost" size="sm" className="text-xs text-muted-foreground hover:text-foreground">
-                    <Link href="/admin"><LayoutDashboard className="h-3.5 w-3.5 mr-1.5" />{isEnglish ? "Admin" : "Yönetim"}</Link>
-                  </Button>
-                )}
-                <Button asChild variant="ghost" size="sm" className="text-xs text-muted-foreground hover:text-foreground">
-                  <Link href="/profil"><UserCircle className="h-3.5 w-3.5 mr-1.5" />{isEnglish ? "Profile" : "Profil"}</Link>
-                </Button>
-                <Button
-                  variant="ghost"
-                  size="sm"
-                  className="text-xs text-muted-foreground hover:text-foreground"
-                  onClick={handleSignOut}
-                >
-                  <LogOut className="h-3.5 w-3.5 mr-1.5" />
-                  {isEnglish ? "Sign out" : "Çıkış"}
-                </Button>
-              </>
-            ) : (
-              <>
-                <Button asChild variant="ghost" size="sm" className="text-xs">
-                  <Link href="/sign-in"><LogIn className="h-3.5 w-3.5 mr-1.5" />{isEnglish ? "Sign in" : "Giriş Yap"}</Link>
-                </Button>
-                <Button asChild size="sm" className="text-xs">
-                  <Link href="/sign-up">{isEnglish ? "Create account" : "Kayıt Ol"}</Link>
-                </Button>
-              </>
-            )}
           </div>
         </div>
-
-        {/* Mobile */}
-        <div className="md:hidden flex items-center justify-between py-3.5">
-          <Link href={isEnglish ? "/en" : "/"} className="block">
-            <img src="/tudap-symbol.png" alt="TÜDAP" className="h-9 w-9 object-contain" />
-            <span className="sr-only">{isEnglish ? "Turkish Linguistics Research Platform" : "Türkçe Dilbilim Araştırma Platformu"}</span>
-          </Link>
-          <Button
-            variant="ghost"
-            size="sm"
-            className="h-9 w-9 border border-border text-muted-foreground"
-            onClick={() => setMobileOpen(!mobileOpen)}
-            aria-label="Menüyü aç/kapat"
-          >
-            {mobileOpen ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
-          </Button>
-        </div>
-
-        {/* Mobile panel */}
-        {mobileOpen && (
-          <nav className="md:hidden border-t border-border py-4 space-y-0.5">
-            <p className="px-3 py-1.5 text-[10px] uppercase tracking-[0.2em] font-semibold text-accent">{isEnglish ? "Tools" : "Araçlar"}</p>
-            {toolLinks.map(({ href, label }) => (
-              <Link key={href} href={href} onClick={() => setMobileOpen(false)}
-                className={`block rounded-md px-3 py-2.5 text-sm transition-colors ${pathname === href ? "bg-primary/10 font-medium text-primary" : "text-foreground hover:text-primary hover:bg-muted/50"}`}
-              >{label}</Link>
-            ))}
-            <div className="my-2 border-t border-border" />
-            <p className="px-3 py-1.5 text-[10px] uppercase tracking-[0.2em] font-semibold text-accent">{isEnglish ? "Platform" : "Platform"}</p>
-            {navLinks.map(({ href, label }) => (
-              <Link key={href} href={href} onClick={() => setMobileOpen(false)}
-                className={`block rounded-md px-3 py-2.5 text-sm transition-colors ${pathname === href ? "bg-primary/10 font-medium text-primary" : "text-foreground hover:text-primary hover:bg-muted/50"}`}
-              >{label}</Link>
-            ))}
-            <div className="my-2 border-t border-border" />
-            <div className="px-3 py-2">
-              <LangSwitcher pathname={pathname} />
-            </div>
-            <div className="my-2 border-t border-border" />
-            {session?.user ? (
-              <>
-                {isStaff && (
-                  <Link href="/admin" onClick={() => setMobileOpen(false)} className="flex items-center gap-2 px-3 py-2 rounded text-sm text-foreground hover:bg-muted/50">
-                    <LayoutDashboard className="h-4 w-4" />{isEnglish ? "Admin" : "Yönetim Paneli"}
-                  </Link>
-                )}
-                <Link href="/profil" onClick={() => setMobileOpen(false)} className="flex items-center gap-2 px-3 py-2 rounded text-sm text-foreground hover:bg-muted/50">
-                  <UserCircle className="h-4 w-4" />{isEnglish ? "Profile" : "Profil"}
-                </Link>
-                <button onClick={handleSignOut} className="w-full flex items-center gap-2 px-3 py-2 rounded text-sm text-destructive hover:bg-destructive/10 transition-colors">
-                  <LogOut className="h-4 w-4" />{isEnglish ? "Sign out" : "Çıkış Yap"}
-                </button>
-              </>
-            ) : (
-              <>
-                <Link href="/sign-in" onClick={() => setMobileOpen(false)} className="block px-3 py-2 rounded text-sm text-foreground hover:bg-muted/50">{isEnglish ? "Sign in" : "Giriş Yap"}</Link>
-                <Link href="/sign-up" onClick={() => setMobileOpen(false)} className="block px-3 py-2 rounded text-sm text-primary font-medium hover:bg-primary/5">{isEnglish ? "Create account" : "Kayıt Ol"}</Link>
-              </>
-            )}
-          </nav>
-        )}
-      </div>
-    </header>
+      </header>
+    </div>
   )
 }

@@ -1,10 +1,9 @@
 "use client"
 import { useRef, useState, type CSSProperties } from "react"
-import { ArrowUpRight, ArrowRight, CalendarDays, MapPin, Languages, BookOpen, Compass } from "lucide-react"
-import { AnnouncementPopup } from "@/components/announcement-popup"
-import { SiteHeader } from "../site-header"
+import { ArrowUpRight, ArrowRight, CalendarDays, MapPin } from "lucide-react"
+import { SiteHeader, navigation } from "../site-header"
 import { SiteFooter } from "../site-footer"
-import { coverStory, safeLink, type Story } from "./model"
+import { coverStory, type Story } from "./model"
 import { Spotlight } from "./spotlight"
 import { Reading } from "./reading"
 import { useMotion } from "./motion"
@@ -26,41 +25,6 @@ type Props = {
   stories: Story[]
   events: EventInfo[]
   people: Record<string, string>
-  announcement: { id: number; title: string; content: string; linkLabel: string | null; linkUrl: string | null } | null
-}
-
-function getNavigation(home: Props["home"]) {
-  const blog = safeLink(home.resource_blog_href, "/blog")
-  const agenda = safeLink(home.resource_agenda_href, "/ajanda")
-  const about = safeLink(home.platform_about_href, "/hakkinda")
-  const team = safeLink(home.platform_team_href, "/takimimiz")
-  const tools = [
-    {
-      art: "ses",
-      label: "IPA Çevirici",
-      title: home.tool_transcriber_title || "Sesbilimsel Abece Çeviricisi",
-      sub: home.tool_transcriber_desc || "Türkçe metinleri IPA’ya dönüştürün.",
-      href: safeLink(home.tool_transcriber_href, "/cevirici"),
-      icon: Languages,
-    },
-    {
-      art: "kitap",
-      label: "Terim Sözlüğü",
-      title: home.tool_glossary_title || "Dilbilim Terimleri Sözlüğü",
-      sub: home.tool_glossary_desc || "Dilbilim terimlerini ve açıklamalarını inceleyin.",
-      href: safeLink(home.tool_glossary_href, "/terim-sozlugu"),
-      icon: BookOpen,
-    },
-    {
-      art: "ufuk",
-      label: "Dilbilim Pusulası",
-      title: "Dilbilim Pusulası",
-      sub: "Dilbilime yaklaşımınızı keşfedin.",
-      href: "/pusula",
-      icon: Compass,
-    },
-  ]
-  return { blog, agenda, about, team, tools }
 }
 
 function Calendar({ events, home, agenda }: { events: EventInfo[]; home: Props["home"]; agenda: string }) {
@@ -144,10 +108,10 @@ function Calendar({ events, home, agenda }: { events: EventInfo[]; home: Props["
   )
 }
 
-export function Edition({ home, stories, events, people, announcement }: Props) {
+export function Edition({ home, stories, events, people }: Props) {
   const page = useRef<HTMLDivElement>(null)
   useMotion(page)
-  const { blog, agenda, about, team, tools } = getNavigation(home)
+  const { blog, agenda, about, team, tools } = navigation(home)
   const origin = stories.find((p) => p.slug === "tudap-nasil-dogdu")
   const more = stories.filter((p) => p !== origin)
   const slides = more.flatMap((story) => coverStory(story) || [])
@@ -155,8 +119,7 @@ export function Edition({ home, stories, events, people, announcement }: Props) 
   const name = home.hero_eyebrow || "Türkçe Dilbilim Araştırma Platformu"
   return (
     <div className={s.page} ref={page}>
-      <SiteHeader />
-      <AnnouncementPopup announcement={announcement} />
+      <SiteHeader home={home} />
       <main>
         <Spotlight features={slides} blog={blog} name={name} />
         <section id="araclar" className={s.tools} aria-label="Araçlar">
@@ -243,7 +206,7 @@ export function Edition({ home, stories, events, people, announcement }: Props) 
           </div>
         </section>
       </main>
-      <SiteFooter>
+      <SiteFooter home={home}>
         <div className={s.imprint} data-scene aria-hidden="true">
           <svg
             className={s.generated}

@@ -1,3 +1,4 @@
+import {SectionCover} from "@/components/section-cover"
 import type { Metadata } from "next"
 import { SiteHeader } from "@/components/site-header"
 import { SiteFooter } from "@/components/site-footer"
@@ -93,13 +94,10 @@ export default async function HakkindaPage() {
     <div className="min-h-screen bg-background flex flex-col">
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: serializeJsonLd(aboutJsonLd) }} />
       <SiteHeader />
-      <main className="container mx-auto px-4 sm:px-6 lg:px-8 max-w-3xl py-14 flex-1">
-        <div className="space-y-2 mb-10">
-          <p className="text-xs uppercase tracking-widest text-accent font-medium">Platform</p>
-          <h1 className="text-3xl md:text-4xl font-serif font-bold text-foreground">Hakkında</h1>
-        </div>
+      <SectionCover art="gecit" title="Hakkında"></SectionCover>
+      <main className="container mx-auto px-4 sm:px-6 lg:px-8 max-w-6xl py-14 flex-1">
 
-        <div className="space-y-10 text-sm text-muted-foreground leading-relaxed">
+        <div className="about-index text-muted-foreground leading-relaxed">
           {sections.map(({ key, title }) => (
             <div key={key}>
               <h2 className="text-base font-semibold text-foreground mb-3">{title}</h2>

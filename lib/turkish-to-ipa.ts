@@ -84,7 +84,6 @@ function applyMetathesis(word: string): string {
   const map: Record<string, string> = {
     kibrit: "kirbit",
     yanlış: "yalnış",
-    yanlış: "yalnış",
   }
   return map[word.toLowerCase()] ?? word
 }

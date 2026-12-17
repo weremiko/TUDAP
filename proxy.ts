@@ -1,3 +1,4 @@
+import { accountUrl } from "@/lib/access-path"
 import { NextRequest, NextResponse } from 'next/server'
 import { eq } from 'drizzle-orm'
 import { auth } from '@/lib/auth'
@@ -44,7 +45,20 @@ export async function proxy(request: NextRequest) {
     console.error('[maintenance] Could not read mode; allowing site traffic:', error)
   }
 
-  if (!enabled) return NextResponse.next()
+  // Redirect before Next starts streaming the loading boundary. The pages
+  // and the conversion action independently verify the session as well.
+  if (!enabled) {
+    if ((request.method === "GET" || request.method === "HEAD") &&
+        (pathname === "/cevirici" || pathname === "/en/transcriber")) {
+      const session = await auth.api.getSession({ headers: request.headers })
+      if (!session?.user) {
+        const response = NextResponse.redirect(new URL(accountUrl("sign-in", pathname), request.url))
+        response.headers.set("Cache-Control", "private, no-store")
+        return response
+      }
+    }
+    return NextResponse.next()
+  }
 
   const isAdmin = await isAdminRequest(request)
   if (isAdmin) {

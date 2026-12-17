@@ -1,3 +1,5 @@
+import {SiteHeader} from "@/components/site-header"
+import {SiteFooter} from "@/components/site-footer"
 import { sql } from 'drizzle-orm'
 import { db } from '@/lib/db'
 import { ensureKeynoteTable, verifyKeynoteTicket } from '@/lib/keynote'
@@ -25,7 +27,8 @@ export default async function KeynoteTicketVerification({ params, searchParams }
   const checkedIn = Boolean(ticket?.checked_in_at)
 
   return (
-    <main className="grid min-h-svh place-items-center bg-[#09090b] px-5 py-10 text-[#f3f3f0]">
+    <><SiteHeader />
+    <main className="grid min-h-[70svh] place-items-center bg-[#09090b] px-5 py-10 text-[#f3f3f0]">
       <section className="w-full max-w-xl border border-white/15 bg-[#111114] p-7 sm:p-11">
         <p className="font-mono text-xs uppercase tracking-[0.18em] text-[#d7fa63]">KEYNOTE’26 / TÜDAP</p>
         <h1 className="mt-8 font-serif text-4xl font-semibold sm:text-5xl">
@@ -44,5 +47,6 @@ export default async function KeynoteTicketVerification({ params, searchParams }
         </p>
       </section>
     </main>
+    <SiteFooter /></>
   )
 }

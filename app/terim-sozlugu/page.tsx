@@ -120,32 +120,32 @@ export default function GlossaryPage() {
     <div className="min-h-screen bg-background">
       <SiteHeader />
 
-      <main className="container mx-auto px-4 sm:px-6 lg:px-8 max-w-7xl py-8 lg:py-12">
-        <div className="max-w-5xl mx-auto space-y-6 sm:space-y-8">
+      <main data-workspace="terms" className="container mx-auto px-4 sm:px-6 lg:px-8 max-w-7xl py-8 lg:py-12">
+        <div className="max-w-6xl mx-auto space-y-6">
 
           <Link href="/" className="inline-flex items-center gap-2 text-sm text-muted-foreground hover:text-foreground transition-colors">
             <ArrowLeft className="h-4 w-4" />
-            Ana Sayfaya Dön
+            Ana sayfa
           </Link>
 
           <div className="space-y-3">
             <div className="flex flex-wrap items-start justify-between gap-4">
               <h1 className="text-3xl sm:text-4xl font-serif font-bold text-foreground">Dilbilim Terimleri Sözlüğü</h1>
               <Button variant="outline" size="sm" onClick={() => setSuggestionOpen(true)} className="gap-2 shrink-0">
-                <Lightbulb className="h-4 w-4" />Madde Başı Öner
+                <Lightbulb className="h-4 w-4" />Madde başı öner
               </Button>
             </div>
             <p className="text-sm sm:text-base text-muted-foreground max-w-2xl">
-              {totalCount > 0 ? `${totalCount} terim` : "Terimler yükleniyor…"} — Açıklamalarıyla, kategorileriyle ve İngilizce karşılıklarıyla birlikte. Arama yapabilir, kategorilere göre filtreleyebilir ve sözlüğe madde başı önerebilirsiniz.
+              Terimleri tanımları, sesletimleri ve İngilizce karşılıklarıyla inceleyin.
             </p>
           </div>
 
-          <Card className="p-4 border-border">
+          <Card className="term-search p-4 border-border">
             <div className="flex gap-2">
               <div className="relative flex-1">
                 <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-5 w-5 text-muted-foreground" />
                 <Input
-                  placeholder="Terim veya tanım ara..."
+                  aria-label="Terim veya tanım ara" placeholder="Terim veya tanım ara"
                   value={searchTerm}
                   onChange={(e) => setSearchTerm(e.target.value)}
                   onKeyDown={(e) => e.key === "Enter" && handleSearch()}
@@ -159,12 +159,12 @@ export default function GlossaryPage() {
           <div className="flex flex-wrap gap-2">
             {categories.map((cat) => (
               <button
-                key={cat}
+                key={cat} aria-pressed={cat===selectedCategory}
                 onClick={() => handleCategoryChange(cat)}
-                className={`px-3 py-1 rounded-full border text-xs font-medium whitespace-nowrap transition-colors ${
+                className={`px-3 py-2 rounded-sm border text-xs font-medium transition-colors ${
                   selectedCategory === cat
                     ? "bg-primary text-primary-foreground border-primary"
-                    : "bg-primary/10 border-primary/20 text-primary hover:bg-primary/20"
+                    : "bg-card border-border text-muted-foreground hover:text-primary hover:border-primary"
                 }`}
               >
                 {cat}
@@ -172,7 +172,7 @@ export default function GlossaryPage() {
             ))}
           </div>
 
-          <div className="flex items-center justify-between text-sm text-muted-foreground">
+          <div role="status" className="flex items-center justify-between text-sm text-muted-foreground">
             <span>{totalCount} terim{activeSearch ? ` — "${activeSearch}" için` : ""}</span>
             <span>Sayfa {currentPage} / {totalPages}</span>
           </div>
@@ -187,7 +187,7 @@ export default function GlossaryPage() {
               ))
             ) : terms.length > 0 ? (
               terms.map((item) => (
-                <Card key={item.id} className="p-4 sm:p-6 border-border hover:shadow-lg transition-shadow">
+                <Card key={item.id} className="term-row">
                   <div className="space-y-2">
                     <div className="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-2">
                       <div className="flex items-baseline gap-3 flex-wrap">
@@ -200,7 +200,7 @@ export default function GlossaryPage() {
                           </Link>
                         </h3>
                         {item.phonetic && <span className="text-sm font-mono text-primary">{item.phonetic}</span>}
-                        {item.englishEquivalent && <span className="text-xs text-muted-foreground italic">{item.englishEquivalent}</span>}
+                        {item.englishEquivalent && <span className="text-sm text-muted-foreground italic">{item.englishEquivalent}</span>}
                       </div>
                       {item.category && (
                         <span className="text-xs font-medium px-2 py-1 rounded-md bg-muted text-muted-foreground whitespace-nowrap self-start">
@@ -254,7 +254,7 @@ export default function GlossaryPage() {
       <Dialog open={suggestionOpen} onOpenChange={setSuggestionOpen}>
         <DialogContent>
           <DialogHeader>
-            <DialogTitle>Madde Başı Öner</DialogTitle>
+            <DialogTitle>Madde başı öner</DialogTitle>
             <DialogDescription>Sözlükte yer almasını istediğiniz terimi ve temel açıklamasını gönderin.</DialogDescription>
           </DialogHeader>
           <div className="space-y-4">

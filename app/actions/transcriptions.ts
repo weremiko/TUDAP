@@ -17,10 +17,9 @@ async function checkAdminOrModerator() {
 }
 
 export async function getCustomTranscriptions() {
-  const session = await auth.api.getSession({ headers: await headers() })
-  if (!session?.user) throw new Error('Unauthorized')
-
-  return db.select().from(customTranscriptions).orderBy(desc(customTranscriptions.createdAt))
+  await checkAdminOrModerator()
+  const rows = await db.select().from(customTranscriptions).orderBy(desc(customTranscriptions.createdAt))
+  return rows
 }
 
 export async function addCustomTranscription(data: {

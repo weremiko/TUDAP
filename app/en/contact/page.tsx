@@ -1,3 +1,4 @@
+import {SectionCover} from "@/components/section-cover"
 import type { Metadata } from "next"
 import { Mail } from "lucide-react"
 import { SiteHeader } from "@/components/site-header"
@@ -31,14 +32,9 @@ export default function ContactPage() {
   return (
     <div className="min-h-screen bg-background flex flex-col">
       <SiteHeader />
-      <main className="container mx-auto px-4 sm:px-6 lg:px-8 max-w-3xl py-14 flex-1">
-        <div className="space-y-2 mb-10">
-          <p className="text-xs uppercase tracking-widest text-accent font-medium">Platform</p>
-          <h1 className="text-3xl md:text-4xl font-serif font-bold text-foreground">Contact</h1>
-          <p className="text-sm text-muted-foreground leading-relaxed">
-            We are always open to your questions, suggestions and academic collaboration requests.
-          </p>
-        </div>
+      <SectionCover art="sohbet" title="Contact"><p>We are always open to your questions, suggestions and academic collaboration requests.
+          </p></SectionCover>
+      <main className="container mx-auto px-4 sm:px-6 lg:px-8 max-w-5xl py-14 flex-1">
 
         <div className="space-y-10">
           {/* Email card */}

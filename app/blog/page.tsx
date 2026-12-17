@@ -1,7 +1,9 @@
+import {SectionCover} from "@/components/section-cover"
 import type { Metadata } from "next"
 import Link from "next/link"
 import { SiteHeader } from "@/components/site-header"
 import { SiteFooter } from "@/components/site-footer"
+import {coverFor} from "@/components/home-edition/model"
 import { Badge } from "@/components/ui/badge"
 import { getBlogPosts } from "@/app/actions/blog"
 import { serializeJsonLd } from "@/lib/structured-data"
@@ -54,24 +56,20 @@ export default async function BlogPage() {
     <div className="min-h-screen bg-background flex flex-col">
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: serializeJsonLd(blogJsonLd) }} />
       <SiteHeader />
-      <main className="container mx-auto px-4 sm:px-6 lg:px-8 max-w-3xl py-14 flex-1">
-        <div className="space-y-2 mb-12">
-          <p className="text-xs uppercase tracking-widest text-accent font-medium">Dilbilim</p>
-          <h1 className="text-3xl md:text-4xl font-serif font-bold text-foreground">İçerikler</h1>
-          <p className="text-sm text-muted-foreground mt-2">
-            Fonetik, morfoloji ve Türkçe dil araştırmaları üzerine yazı, video ve slaytlar.
-          </p>
-        </div>
+      <SectionCover art="yaprak" title="Blog"><p>Fonetik, morfoloji ve Türkçe dil araştırmaları üzerine yazı, video ve slaytlar.
+          </p></SectionCover>
+      <main className="container mx-auto px-4 sm:px-6 lg:px-8 max-w-7xl py-14 flex-1">
 
         {posts.length === 0 ? (
           <div className="py-20 text-center text-muted-foreground text-sm">
             Henüz yayımlanmış yazı bulunmuyor.
           </div>
         ) : (
-          <div className="divide-y divide-border">
+          <div className="post-index">
             {posts.map((post) => (
-              <article key={post.id} className="py-8 group">
+              <article key={post.id} className="group">
                 <Link href={`/blog/${post.slug}`} className="block">
+                  <div className="post-image"><img alt="" loading="lazy" src={"/anasayfa/"+(coverFor(post.slug)||"yazi")+".webp"}/></div><div>
                   <time className="text-xs text-muted-foreground uppercase tracking-wider">
                     {new Date(post.createdAt).toLocaleDateString("tr-TR", {
                       day: "numeric",
@@ -103,7 +101,7 @@ export default async function BlogPage() {
                     )}
                     <span className="text-primary font-medium group-hover:underline ml-auto">İçeriğe git →</span>
                   </div>
-                </Link>
+</div>                </Link>
               </article>
             ))}
           </div>

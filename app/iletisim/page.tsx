@@ -1,3 +1,4 @@
+import {SectionCover} from "@/components/section-cover"
 import type { Metadata } from "next"
 import { Mail } from "lucide-react"
 import { SiteHeader } from "@/components/site-header"
@@ -74,14 +75,9 @@ export default async function IletisimPage() {
     <div className="min-h-screen bg-background flex flex-col">
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: serializeJsonLd(contactJsonLd) }} />
       <SiteHeader />
-      <main className="container mx-auto px-4 sm:px-6 lg:px-8 max-w-3xl py-14 flex-1">
-        <div className="space-y-2 mb-10">
-          <p className="text-xs uppercase tracking-widest text-accent font-medium">Platform</p>
-          <h1 className="text-3xl md:text-4xl font-serif font-bold text-foreground">İletişim</h1>
-          <p className="text-sm text-muted-foreground leading-relaxed">
-            {get(s, "giris_metni")}
-          </p>
-        </div>
+      <SectionCover art="sohbet" title="İletişim"><p>{get(s, "giris_metni")}
+          </p></SectionCover>
+      <main className="container mx-auto px-4 sm:px-6 lg:px-8 max-w-5xl py-14 flex-1">
 
         <div className="space-y-10">
           {/* Email card */}

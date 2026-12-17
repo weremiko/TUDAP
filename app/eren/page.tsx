@@ -1,3 +1,5 @@
+import {SiteHeader} from "@/components/site-header"
+import {SiteFooter} from "@/components/site-footer"
 import type { Metadata } from "next"
 import { Mail, Linkedin, ExternalLink, Award, BookOpen, Briefcase } from "lucide-react"
 
@@ -74,7 +76,8 @@ const CERTS = [
 
 export default function ErenPage() {
   return (
-    <div className="min-h-screen bg-[#0f1117] text-white font-sans">
+    <><SiteHeader />
+    <main className="min-h-screen bg-[#0f1117] text-white font-sans">
 
       {/* Hero */}
       <section className="max-w-3xl mx-auto px-6 pt-24 pb-16">
@@ -248,6 +251,7 @@ export default function ErenPage() {
         <p className="text-xs text-zinc-600">© 2026 Eren Gültekin</p>
       </footer>
 
-    </div>
+    </main>
+    <SiteFooter /></>
   )
 }

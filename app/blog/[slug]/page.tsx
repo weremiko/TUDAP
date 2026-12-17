@@ -1,3 +1,5 @@
+import { paperFor } from "@/components/home-edition/model"
+import "@/components/home-edition/paper.css"
 import type { Metadata } from "next"
 import { notFound } from "next/navigation"
 import Link from "next/link"
@@ -79,6 +81,7 @@ export default async function BlogPostPage({ params }: Props) {
 
   if (!post || !post.published || post.submissionStatus !== 'approved') notFound()
 
+  const feature = paperFor(slug)
   const wordCount = post.content.split(/\s+/).filter(Boolean).length
   const readTime = Math.ceil(wordCount / 200)
   const embedUrl = getMediaEmbed(post.contentType, post.mediaUrl)
@@ -107,17 +110,18 @@ export default async function BlogPostPage({ params }: Props) {
         dangerouslySetInnerHTML={{ __html: serializeJsonLd(articleSchema) }}
       />
       <SiteHeader />
-      <main className="container mx-auto px-4 sm:px-6 lg:px-8 max-w-3xl py-14 flex-1">
+      <main data-reading data-feature={feature?.key} className="container mx-auto px-4 sm:px-6 lg:px-8 max-w-3xl py-14 flex-1">
         {/* Back link */}
         <Link
           href="/blog"
           className="text-xs text-muted-foreground hover:text-foreground transition-colors inline-flex items-center gap-1 mb-10"
         >
-          ← İçerikler
+          Tüm yazılar
         </Link>
 
         {/* Header */}
         <header className="mb-10 pb-8 border-b border-border">
+          <div>
           <div className="flex items-center gap-3 text-xs text-muted-foreground uppercase tracking-wider mb-3">
             <time>
               {new Date(post.createdAt).toLocaleDateString("tr-TR", {
@@ -139,7 +143,7 @@ export default async function BlogPostPage({ params }: Props) {
           )}
           <div className="mt-4 flex items-center gap-4 flex-wrap">
             <p className="text-xs text-muted-foreground">
-              Yazar: <span className="font-medium text-foreground">{post.authorName}</span>
+              <span className="font-medium text-foreground">{post.authorName}</span>
             </p>
             {(post as any).tags && (
               <div className="flex gap-1.5 flex-wrap">
@@ -151,8 +155,11 @@ export default async function BlogPostPage({ params }: Props) {
               </div>
             )}
           </div>
+          </div>
+          {feature&&<img alt="" className="paper-portrait" src={"/anasayfa/"+feature.image+".webp"}/>}
         </header>
 
+        <div className="paper-body">
         {/* Content */}
         {post.mediaUrl && (
           <section className="mb-10 overflow-hidden rounded-lg border border-border bg-muted/20">
@@ -184,6 +191,7 @@ export default async function BlogPostPage({ params }: Props) {
           "
           text={post.content}
         />
+        </div>
       </main>
       <SiteFooter />
     </div>
