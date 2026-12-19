@@ -47,7 +47,7 @@ export function SiteFooter({
                 {text}
               </a>
             ))}
-            <a href="/keynote">KEYNOTE’26</a>
+            <a href="/keynote/2027">KEYNOTE’27</a>
           </div>
           <div>
             <h2>{en ? "Links" : "Bağlantılar"}</h2>

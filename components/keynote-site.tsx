@@ -25,7 +25,49 @@ type KeynoteHero = {
   posterUrl: string
 }
 
-export function KeynoteSite({ hero }: { hero: KeynoteHero }) {
+function KeynoteArchiveSite({ hero }: { hero: KeynoteHero }) {
+  return (
+    <div className="kn-page kn-archive-page">
+      <SiteHeader />
+      <main className="kn-main" id="top">
+        <section className="kn-hero kn-hero--archive">
+          <div className="kn-hero-copy">
+            <div className="kn-eyebrow">KEYNOTE’26 / ETKİNLİK ARŞİVİ <span className="kn-eyebrow-line" /> 15 ARALIK 2026</div>
+            <h1>KEYNOTE’26<br /><span className="kn-title-accent">arşivi</span></h1>
+            <p className="kn-hero-sub">TÜDAP’ın lansman etkinliği tamamlandı. Bu sayfa 2026 etkinlik bilgisini ve arşiv niteliğini gösterir.</p>
+            <div className="kn-hero-actions"><Link href="/keynote/2027" className="kn-primary">KEYNOTE’27’Yİ GÖR <span>↗</span></Link></div>
+          </div>
+        </section>
+
+        <section className="kn-section kn-details" id="details">
+          <div className="kn-section-top"><span>2026 ETKİNLİK ARŞİVİ</span><span>TAMAMLANDI</span></div>
+          <div className="kn-detail-grid">
+            <article className="kn-detail"><span className="kn-detail-num">01</span><span className="kn-detail-heading">TARİH</span><strong>15<span className="kn-detail-unit"> ARALIK</span></strong><p>2026 · 15.00</p></article>
+            <article className="kn-detail"><span className="kn-detail-num">02</span><span className="kn-detail-heading">YER</span><strong className="kn-detail-location">Köyceğiz<br />Merkez Kütüphane</strong><p>Köyceğiz</p></article>
+            <article className="kn-detail"><span className="kn-detail-num">03</span><span className="kn-detail-heading">DURUM</span><strong className="kn-detail-access">Tamamlandı</strong><p>2026 kayıtları artık alınmıyor.</p></article>
+          </div>
+          <div className="kn-speaker">
+            <div className="kn-speaker-label">DAVETLİ KONUŞMACI / 01</div>
+            <h3>Prof. Dr. Jaklin Kornfilt</h3>
+            <p>Syracuse University · New York, ABD</p>
+          </div>
+        </section>
+
+        <section className="kn-register kn-register--archive" id="archive">
+          <div className="kn-archive-card">
+            <span className="kn-label">GEÇMİŞ ETKİNLİK</span>
+            <h2>2026 kayıtları kapalı.</h2>
+            <p>Bu sayfa arşiv amaçlıdır. Yeni kayıt kabul edilmez. Daha önce alınmış biletlerin doğrulama bağlantıları geçerliliğini korur.</p>
+            <Link href="/keynote/2027" className="kn-primary">KEYNOTE’27’Yİ GÖR <span>↗</span></Link>
+          </div>
+        </section>
+      </main>
+      <SiteFooter />
+    </div>
+  )
+}
+
+export function KeynoteSite({ hero, archive = false }: { hero: KeynoteHero; archive?: boolean }) {
   const [firstName, setFirstName] = useState("")
   const [lastName, setLastName] = useState("")
   const [email, setEmail] = useState("")
@@ -51,6 +93,8 @@ export function KeynoteSite({ hero }: { hero: KeynoteHero }) {
     if (privacyOpen && !dialog.open) dialog.showModal()
     if (!privacyOpen && dialog.open) dialog.close()
   }, [privacyOpen])
+
+  if (archive) return <KeynoteArchiveSite hero={hero} />
 
   const previewName = [firstName.trim(), lastName.trim()].filter(Boolean).join(" ") || "AD SOYAD"
   const previewDetails = [department.trim(), institution.trim()].filter(Boolean).join(" / ") || "BÖLÜM / KURUM"
