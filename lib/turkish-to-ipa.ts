@@ -38,6 +38,14 @@ function isBackVowel(c: string): boolean {
   return "aıouâûAIOU".includes(c)
 }
 
+function isFrontA(chars: string[], i: number): boolean {
+  const prev = i > 0 ? chars[i - 1] : ""
+  const next = i < chars.length - 1 ? chars[i + 1] : ""
+  const nearClearL = prev === "l" || next === "l"
+  const nearPalatalKOrG = prev === "k" || prev === "g" || next === "k" || next === "g"
+  return nearClearL || (chars[i] === "â" && nearPalatalKOrG)
+}
+
 function isRoundVowel(c: string): boolean {
   // Yuvarlak ünlüler: o, ö, u, ü
   return "oöuüOÖUÜ".includes(c)
@@ -149,26 +157,25 @@ function transcribeWord(rawWord: string, options: TranscriptionOptions): string 
     // ══════════════════════════════════════
     if (isVowel(c)) {
       // ── Düzeltme işaretli (uzun) ünlüler ──
-      if (c === "â") { result += "αː"; continue }
+      if (c === "â") {
+        result += isFrontA(chars, i) ? "aː" : "ɑː"
+        continue
+      }
       if (c === "î") { result += "iː"; continue }
       if (c === "û") { result += "uː"; continue }
 
       // ── /a/ ──
-      // Türkçe kökenli artdamaksıl [α]; yabancı ödünç sözcüklerde öndamaksıl [a]
-      // <ğ> yanında uzun [αː], diş-üstün konsonant yanında [a]
+      // Artdamaksıl [ɑ] varsayılandır; açık l veya düzeltme işaretli palatal bağlamda [a].
       if (c === "a") {
         if (!rules.allophones) { result += "a"; continue }
         const afterIsGhOrLong = next === "ğ" || next === "ː"
         const prevIsGhOrLong = prev === "ğ" || prev === "ː"
-        const nearDentalOrAlveolar = /[tdsznl]/.test(next) || /[tdsznl]/.test(prev)
-        
-        // Ödünç sözcüklerde [a] (dental/alveolar yanında veya yabancı bağlam)
-        if (nearDentalOrAlveolar && !prevIsGhOrLong && !afterIsGhOrLong) {
-          result += "a"
-        } else if (afterIsGhOrLong || prevIsGhOrLong) {
-          result += "αː"
+        const front = isFrontA(chars, i)
+
+        if (afterIsGhOrLong || prevIsGhOrLong) {
+          result += front ? "aː" : "ɑː"
         } else {
-          result += "α"
+          result += front ? "a" : "ɑ"
         }
         continue
       }
@@ -276,12 +283,13 @@ function transcribeWord(rawWord: string, options: TranscriptionOptions): string 
     }
 
     // ── /k/ – aspirasyon + damaksıllaşma ──
-    // Damaksıllaşma YALNIZCA gerçek öndil ünlüsü (e, i, ö, ü) komşuluğunda.
-    // Kalın ünlüler (a, ı, o, u) ve y/∙I gibi yarı ünlü / IPA sembolleri damaksıllaştırmaz.
+    // Gerçek öndil ünlüsü veya ön-damaksıl [a] bağlamında damaksıllaşır.
     // Sözcük sonunda aspirasyon yok.
     if (c === "k") {
       const front = rules.allophones && ((prev.length > 0 && REAL_FRONT_VOWELS.includes(prev)) ||
-                    (next.length > 0 && REAL_FRONT_VOWELS.includes(next)))
+                    (next.length > 0 && REAL_FRONT_VOWELS.includes(next)) ||
+                    (next === "a" && isFrontA(chars, i + 1)) ||
+                    (next === "â" && isFrontA(chars, i + 1)))
       const base = front ? "c" : "k"
       const aspirate = rules.aspiration && isWordOrSyllableStart(chars, i) && isVowel(next) && !isLast
       result += aspirate ? base + "ʰ" : base
@@ -307,12 +315,13 @@ function transcribeWord(rawWord: string, options: TranscriptionOptions): string 
     }
 
     // ── /g/ – son ses ötümsüzleşmesi + damaksıllaşma ──
-    // Damaksıllaşma YALNIZCA gerçek öndil ünlüsü (e, i, ö, ü) komşuluğunda.
-    // y, ∙I, kalın ünlüler (a, ı, o, u) damaksıllaştırmaz.
+    // Gerçek öndil ünlüsü veya ön-damaksıl [a] bağlamında damaksıllaşır.
     if (c === "g") {
       if (!rules.allophones) { result += "ɡ"; continue }
       const front = (prev.length > 0 && REAL_FRONT_VOWELS.includes(prev)) ||
-                    (next.length > 0 && REAL_FRONT_VOWELS.includes(next))
+                    (next.length > 0 && REAL_FRONT_VOWELS.includes(next)) ||
+                    (next === "a" && isFrontA(chars, i + 1)) ||
+                    (next === "â" && isFrontA(chars, i + 1))
       if (isLast) {
         result += front ? "c" : "k"
       } else {
@@ -346,8 +355,10 @@ function transcribeWord(rawWord: string, options: TranscriptionOptions): string 
     // ── /l/ – ince/kalın değişke ──
     if (c === "l") {
       if (!rules.allophones) { result += "l"; continue }
-      // Öndil ünlüleri ve alıntı /a/ yanında ince [l], artdil ünlüleriyle kalın [ɫ]
-      const thinContext = isFrontVowel(prev) || isFrontVowel(next)
+      // Öndil ünlüleri ve ön-damaksıl [a] yanında ince [l], artdil ünlüleriyle kalın [ɫ]
+      const prevIsFrontA = prev === "a" || prev === "â" ? isFrontA(chars, i - 1) : false
+      const nextIsFrontA = next === "a" || next === "â" ? isFrontA(chars, i + 1) : false
+      const thinContext = isFrontVowel(prev) || isFrontVowel(next) || prevIsFrontA || nextIsFrontA
       result += thinContext ? "l" : "ɫ"
       continue
     }
