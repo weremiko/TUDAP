@@ -24,7 +24,7 @@ const DEFAULT_RULES = {
 const REAL_FRONT_VOWELS = "eiöü"
 
 function isVowel(c: string): boolean {
-  return "aeıioöuüâîûAEIİOÖUÜÂÎÛ".includes(c)
+  return c?.length === 1 && "aeıioöuüâîûAEIİOÖUÜÂÎÛ".includes(c)
 }
 
 function isFrontVowel(c: string): boolean {
@@ -65,7 +65,7 @@ function isPalatalizationException(word: string): boolean {
 }
 
 function isLexicalThinL(word: string, i: number): boolean {
-  const darkInitial = ["lodos", "loş", "lokma", "lapa"]
+  const darkInitial = ["lodos", "loş", "lapa"]
   if (i === 0) return !darkInitial.some((stem) => word.startsWith(stem))
   const thinStems = [
     "kalp", "hayal", "hâl", "rol", "gol", "alkol", "normal", "selam", "hilal", "kemal",
@@ -73,17 +73,20 @@ function isLexicalThinL(word: string, i: number): boolean {
   return thinStems.some((stem) => word.startsWith(stem))
 }
 
-function isNonFinalClosedE(chars: string[], i: number): boolean {
-  let nextVowel = i + 1
-  while (nextVowel < chars.length && !isVowel(chars[nextVowel])) nextVowel++
-  if (nextVowel >= chars.length) return false
-  const between = chars.slice(i + 1, nextVowel)
-  return between.length > 0 && !between.includes("j") && between.some((c) => "lmnr".includes(c))
+// s. 88–89. Çok heceli sözcükte ilk ünlü kapalı, sonraki e'ler açık
+// eğilimini varsayım olarak kullan. Özel kayıcı J için s. 253 esas alınır.
+function openE(chars: string[], i: number): boolean {
+  const next = chars[i + 1]
+  if (next === "J") return false
+  if (next === "y" && !isVowel(chars[i + 2])) return true
+  if (next === "ː" || next === "ˑ") return false
+  if (["kendi", "belki"].includes(chars.join("")) && i === 1) return true
+  return chars.slice(0, i).some(isVowel) || !chars.slice(i + 1).some(isVowel)
 }
 
 function isRoundVowel(c: string): boolean {
   // Yuvarlak ünlüler: o, ö, u, ü
-  return "oöuüOÖUÜ".includes(c)
+  return c?.length === 1 && "oöuüOÖUÜ".includes(c)
 }
 
 function isUnvoicedStop(c: string): boolean {
@@ -186,7 +189,8 @@ function applyHDrop(word: string): string {
 }
 
 function applyGhRules(word: string): string {
-  let result = word.replace(/eğ/g, "ej")
+  // Uppercase J marks the glide after input has been lowercased.
+  let result = word.replace(/eğ/g, "eJ")
   result = result.replace(/([aeıioöuü])ğ\1/g, "$1ː")
   result = result.replace(/([aeıioöuü])ğ(?=[^aeıioöuü]|$)/g, "$1ː")
   return result.replace(/([aeıioöuü])ğ([aeıioöuü])/g, "$1$2")
@@ -286,24 +290,16 @@ function transcribeWord(rawWord: string, options: TranscriptionOptions): string 
       // Artdamaksıl [ɑ] varsayılandır; açık l veya düzeltme işaretli palatal bağlamda [a].
       if (c === "a") {
         if (!rules.allophones) { result += "a"; continue }
-        const afterIsGhOrLong = next === "ğ" || next === "ː" || next === "ˑ"
-        const prevIsGhOrLong = prev === "ğ" || prev === "ː" || prev === "ˑ"
-        const front = isFrontA(chars, i)
-
-        if (afterIsGhOrLong || prevIsGhOrLong) {
-          const mark = next === "ˑ" || prev === "ˑ" ? "ˑ" : "ː"
-          result += front ? `a${mark}` : `ɑ${mark}`
-        } else {
-          result += front ? "a" : "ɑ"
-        }
+        // The length marker is emitted separately on the next iteration.
+        result += isFrontA(chars, i) ? "a" : "ɑ"
         continue
       }
 
       // ── /e/ ──
-      // Son hece dışındaki, l/m/n/r ile kapanan hecede açık [ɛ]; diğerleri [e].
+      // Açıklık derecesi için openE kullanılır.
       if (c === "e") {
         if (!rules.allophones) { result += "e"; continue }
-        result += isNonFinalClosedE(chars, i) ? "ɛ" : "e"
+        result += openE(chars, i) ? "ɛ" : "e"
         continue
       }
 
@@ -339,11 +335,11 @@ function transcribeWord(rawWord: string, options: TranscriptionOptions): string 
       }
 
       // ── /u/ ──
-      // Kısa → açık [U], alıntı/uzun (ğ sonrası veya uzatma) → [ʊ:] veya [ʊ]
+      // Kısa [U], uzun [u]. Uzunluk işareti ayrıca yazılır.
       if (c === "u") {
         if (!rules.allophones) { result += "u"; continue }
         const isLong = prev === "ğ" || next === "ː"
-        result += isLong ? "ʊ:" : "U"
+        result += isLong ? "u" : "U"
         continue
       }
 
@@ -495,13 +491,8 @@ function transcribeWord(rawWord: string, options: TranscriptionOptions): string 
       continue
     }
 
-    // ── /f, v/ – dudaksıllaşma ──
-    if (c === "f") {
-      if (!rules.allophones) { result += "f"; continue }
-      const roundCtx = isRoundVowel(prev) || isRoundVowel(next)
-      result += roundCtx ? "ɸ" : "f"
-      continue
-    }
+    // s. 168. /f/ için çevresel değişke tanımlanmıyor.
+    if (c === "f") { result += "f"; continue }
 
     // ── /v/ – dudaksıllaşma + ünlü arasında yarı ünlü ──
     // Düz ünlüler (a, e, ı, i) yanında standart [v]
@@ -566,17 +557,9 @@ function transcribeWord(rawWord: string, options: TranscriptionOptions): string 
     // ── /h/ – konuma bağlı değişke ──
     if (c === "h") {
       if (!rules.allophones) { result += "h"; continue }
-      if (isVowel(prev) && isVowel(next)) {
-        result += "ɦ"
-      } else if (isVowel(next)) {
-        result += "h"
-      } else if (isFrontVowel(prev)) {
-        result += "ç"
-      } else if (isBackVowel(prev)) {
-        result += "x"
-      } else {
-        result += "h"
-      }
+      // Ergenç & Uzun (2020), s. 206. Önce sağdaki bitişik ünlüyü dene.
+      const vowel = isVowel(next) ? next : isVowel(prev) ? prev : ""
+      result += !vowel ? "h" : isFrontVowel(vowel) ? "ç" : "x"
       continue
     }
 
@@ -589,6 +572,7 @@ function transcribeWord(rawWord: string, options: TranscriptionOptions): string 
 
     // ── Kalan sabit ünsüzler ──
     const consonantMap: Record<string, string> = {
+      J: "j",
       j: "ʒ",
       m: "m",
       s: "s",
