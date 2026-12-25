@@ -18,19 +18,13 @@ export async function ensureQueryRateColumns() {
       .execute(
         sql`
       ALTER TABLE query_logs
-        ADD COLUMN IF NOT EXISTS ip_address TEXT,
-        ADD COLUMN IF NOT EXISTS user_id TEXT
+        ADD COLUMN IF NOT EXISTS user_id TEXT,
+        DROP COLUMN IF EXISTS ip_address
     `,
       )
       .then(() => undefined)
   }
   await queryRateColumnsReady
-}
-
-function getClientIp(requestHeaders: Headers): string {
-  return (
-    requestHeaders.get("x-forwarded-for")?.split(",")[0]?.trim() || requestHeaders.get("x-real-ip") || "unknown"
-  )
 }
 
 async function getUserRole(userId: string): Promise<string | null> {
@@ -165,7 +159,6 @@ export async function transcribe(text: string, mode: TranscriptionMode, viewer: 
       ipaOutput: ipa,
       charCount: clean.length,
       transcriptionType: mode === "broad" ? "broad" : "narrow",
-      ipAddress: getClientIp(requestHeaders),
       userId,
     })
   } catch {

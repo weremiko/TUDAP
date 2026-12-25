@@ -31,16 +31,19 @@ export const auth = betterAuth({
     expiresIn: 60 * 60 * 24 * 7, // 7 days
     updateAge: 60 * 60 * 24, // 1 day
   },
-  ...(process.env.NODE_ENV === 'development'
-    ? {
-        advanced: {
+  advanced: {
+    ipAddress: {
+      disableIpTracking: true,
+    },
+    ...(process.env.NODE_ENV === 'development'
+      ? {
           // In dev (v0 preview iframe), force cross-site cookies so the
           // session cookie is stored by the browser.
           defaultCookieAttributes: {
             sameSite: 'none' as const,
             secure: true,
           },
-        },
-      }
-    : {}),
+        }
+      : {}),
+  },
 })

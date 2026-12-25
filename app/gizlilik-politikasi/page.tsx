@@ -11,7 +11,7 @@ export const metadata: Metadata = {
 const SECTIONS = [
   {
     title: "Toplanan Veriler",
-    body: "Sesbilimsel Abece Çeviricisi için giriş yapmanız gerekir. Sorgu günlüklerinde gönderdiğiniz metin, IPA çıktısı, karakter sayısı, çevriyazı türü, sorgu zamanı, IP adresi ve kullanıcı kimliğiniz kaydedilir. Bu kayıtlar kullanım analizi, sorgu sınırlarının uygulanması ve kalite kontrolü için kullanılır.",
+    body: "Sesbilimsel Abece Çeviricisi için giriş yapmanız gerekir. Sorgu günlüklerinde gönderdiğiniz metin, IPA çıktısı, karakter sayısı, çevriyazı türü, sorgu zamanı ve kullanıcı kimliğiniz kaydedilir. IP adresiniz kaydedilmez. Bu kayıtlar kullanım analizi, sorgu sınırlarının uygulanması ve kalite kontrolü için kullanılır.",
   },
   {
     title: "Hata Raporları",
@@ -55,7 +55,7 @@ export default function GizlilikPage() {
         <div className="space-y-2 mb-10">
           <p className="text-xs uppercase tracking-widest text-accent font-medium">Yasal</p>
           <h1 className="text-3xl md:text-4xl font-serif font-bold text-foreground">Gizlilik Politikası</h1>
-          <p className="text-sm text-muted-foreground">Son güncelleme: Kasım 2026</p>
+          <p className="text-sm text-muted-foreground">Son güncelleme: Aralık 2026</p>
         </div>
         <div className="space-y-8">
           {SECTIONS.map(({ title, body }) => (
