@@ -11,6 +11,7 @@ const qualityCases = {
   kapı: "ɑ",
   abla: "ɑɑ",
   soba: "ɑ",
+  katip: "a",
   cila: "a",
   kağıt: "a",
   reklam: "a",
@@ -36,6 +37,10 @@ test("C01-C02 transcribe compatibility and trace", () => {
   assert.equal(trace.output, legacy)
   assert.equal(trace.detail, "narrow")
   assert.equal(trace.register, "citation")
+})
+
+test("katip keeps velar k with front a", () => {
+  assert.equal(turkishToIPA("katip", { broad: false }), "[kʰaˈtʰɪp]")
 })
 
 test("K005 exact hane compounds", () => {

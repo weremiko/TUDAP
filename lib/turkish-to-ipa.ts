@@ -78,12 +78,19 @@ type AFeature = { quality: AQuality; duration?: "long" }
 type ALexicalEvidence = {
   vowels: Record<number, AFeature>
   clearLateralLetterIndexes?: number[]
+  consonantPlaces?: Record<number, "palatal" | "velar">
   page: string
   status: "attested"
 }
 
 const A_LEXICAL_EVIDENCE: Record<string, ALexicalEvidence> = {
   cila: { vowels: { 2: { quality: "front" } }, clearLateralLetterIndexes: [2], page: "85", status: "attested" },
+  katip: {
+    vowels: { 1: { quality: "front" } },
+    consonantPlaces: { 1: "velar" },
+    page: "84-85",
+    status: "attested",
+  },
   kağıt: { vowels: { 1: { quality: "front" } }, page: "85", status: "attested" },
   reklam: { vowels: { 2: { quality: "front" } }, clearLateralLetterIndexes: [4], page: "85, 233", status: "attested" },
   alaka: {
@@ -113,6 +120,10 @@ function getSourceVowelOrdinal(chars: string[], i: number): number {
 
 function hasLexicalClearLateral(word: string, letterIndex: number): boolean {
   return A_LEXICAL_EVIDENCE[word]?.clearLateralLetterIndexes?.includes(letterIndex) ?? false
+}
+
+function getLexicalConsonantPlace(word: string, letterIndex: number): "palatal" | "velar" | undefined {
+  return A_LEXICAL_EVIDENCE[word]?.consonantPlaces?.[letterIndex]
 }
 
 function isFrontALegacy(chars: string[], i: number): boolean {
@@ -547,11 +558,13 @@ function transcribeWord(rawWord: string, options: TranscriptionOptions): string 
     // Sözcük sonunda aspirasyon yok.
     if (c === "k") {
       const palatalizationException = isPalatalizationException(word)
-      const front = !palatalizationException && rules.allophones &&
+      const lexicalPlace = getLexicalConsonantPlace(sourceWord, i + 1)
+      const front = rules.allophones && !palatalizationException &&
+                    (lexicalPlace ? lexicalPlace === "palatal" :
                     ((prev.length > 0 && REAL_FRONT_VOWELS.includes(prev)) ||
                     (next.length > 0 && REAL_FRONT_VOWELS.includes(next)) ||
                     (next === "a" && isFrontA(chars, i + 1, sourceWord, profile)) ||
-                    (next === "â" && isFrontA(chars, i + 1, sourceWord, profile)))
+                    (next === "â" && isFrontA(chars, i + 1, sourceWord, profile))))
       const base = front ? "c" : "k"
       const aspirate = rules.aspiration && isWordOrSyllableStart(chars, i) && isVowel(next) && !isLast
       result += aspirate ? base + "ʰ" : base
