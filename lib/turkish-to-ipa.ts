@@ -1,11 +1,46 @@
+export type TranscriptionProfile = "legacy" | "ergenç-uzun"
+export type TranscriptionDetail = "narrow" | "broad" | "traditional"
+export type TranscriptionRegister = "citation" | "connected" | "experimental"
+export type TranscriptionNotation = "textbook" | "legacy"
+export type TranscriptionVariants = "primary" | "alternatives"
+export type TranscriptionAnalysis = "surface" | "morphological" | "phrase"
+export type TranscriptionBoundary = "preserve" | "link"
+export type TranscriptionEvidence = "none" | "summary"
+
 export interface TranscriptionOptions {
   broad: boolean
+  profile?: TranscriptionProfile
   rules?: {
     allophones: boolean
     assimilation: boolean
     aspiration: boolean
     stress: boolean
   }
+}
+
+export interface TranscribeOptions {
+  detail?: TranscriptionDetail
+  register?: TranscriptionRegister
+  notation?: TranscriptionNotation
+  variants?: TranscriptionVariants
+  analysis?: TranscriptionAnalysis
+  boundaries?: TranscriptionBoundary
+  evidence?: TranscriptionEvidence
+  trace?: boolean
+}
+
+export interface TranscriptionTrace {
+  input: string
+  normalized: string
+  output: string
+  detail: TranscriptionDetail
+  register: TranscriptionRegister
+  notation: TranscriptionNotation
+  variants: TranscriptionVariants
+  analysis: TranscriptionAnalysis
+  boundaries: TranscriptionBoundary
+  evidence: TranscriptionEvidence
+  decisions: Array<{ rule: string; before: string; after: string }>
 }
 
 const DEFAULT_RULES = {
@@ -38,12 +73,79 @@ function isBackVowel(c: string): boolean {
   return "aıouâûAIOU".includes(c)
 }
 
-function isFrontA(chars: string[], i: number): boolean {
+type AQuality = "front" | "back"
+type AFeature = { quality: AQuality; duration?: "long" }
+type ALexicalEvidence = {
+  vowels: Record<number, AFeature>
+  clearLateralLetterIndexes?: number[]
+  page: string
+  status: "attested"
+}
+
+const A_LEXICAL_EVIDENCE: Record<string, ALexicalEvidence> = {
+  cila: { vowels: { 2: { quality: "front" } }, clearLateralLetterIndexes: [2], page: "85", status: "attested" },
+  kağıt: { vowels: { 1: { quality: "front" } }, page: "85", status: "attested" },
+  reklam: { vowels: { 2: { quality: "front" } }, clearLateralLetterIndexes: [4], page: "85, 233", status: "attested" },
+  alaka: {
+    vowels: {
+      1: { quality: "back" },
+      2: { quality: "front", duration: "long" },
+      3: { quality: "back" },
+    },
+    clearLateralLetterIndexes: [2],
+    page: "84",
+    status: "attested",
+  },
+  lamba: { vowels: { 1: { quality: "front" } }, clearLateralLetterIndexes: [2], page: "233", status: "attested" },
+  lav: { vowels: { 1: { quality: "front" } }, page: "233", status: "attested" },
+  hakim: { vowels: { 1: { quality: "back", duration: "long" } }, page: "84", status: "attested" },
+  pastane: { vowels: { 2: { quality: "back", duration: "long" } }, page: "84, 206, 272", status: "attested" },
+  postane: { vowels: { 2: { quality: "back", duration: "long" } }, page: "84, 206, 272", status: "attested" },
+}
+
+function getSourceVowelOrdinal(chars: string[], i: number): number {
+  let ordinal = 0
+  for (let j = 0; j < i; j++) {
+    if (isVowel(chars[j])) ordinal++
+  }
+  return ordinal + 1
+}
+
+function hasLexicalClearLateral(word: string, letterIndex: number): boolean {
+  return A_LEXICAL_EVIDENCE[word]?.clearLateralLetterIndexes?.includes(letterIndex) ?? false
+}
+
+function isFrontALegacy(chars: string[], i: number): boolean {
   const word = chars.join("")
   const prev = i > 0 ? chars[i - 1] : ""
   const next = i < chars.length - 1 ? chars[i + 1] : ""
   const prevClearL = prev === "l" && isLexicalThinL(word, i - 1)
   const nextClearL = next === "l" && ["kalp", "kemal", "hâl", "hâlâ"].some((stem) => word.startsWith(stem))
+  const nearClearL = prevClearL || nextClearL
+  const nearPalatalKOrGOrY = prev === "k" || prev === "g" || prev === "y" ||
+                             next === "k" || next === "g"
+  return nearClearL || (chars[i] === "â" && nearPalatalKOrGOrY)
+}
+
+function isFrontA(
+  chars: string[],
+  i: number,
+  sourceWord?: string,
+  profile: TranscriptionProfile = "ergenç-uzun",
+): boolean {
+  if (profile === "legacy") return isFrontALegacy(chars, i)
+
+  const cleanSource = (sourceWord ?? chars.join("")).replace(/[ːˑ:.]/g, "")
+  const ordinal = getSourceVowelOrdinal(chars, i)
+  const lexical = A_LEXICAL_EVIDENCE[cleanSource]?.vowels[ordinal]
+  if (lexical) return lexical.quality === "front"
+
+  const prev = i > 0 ? chars[i - 1] : ""
+  const next = i < chars.length - 1 ? chars[i + 1] : ""
+  const prevClearL = prev === "l" &&
+    (hasLexicalClearLateral(cleanSource, i) || isLexicalThinL(cleanSource, i - 1))
+  const nextClearL = next === "l" &&
+    (hasLexicalClearLateral(cleanSource, i + 2) || isLexicalThinL(cleanSource, i + 1))
   const nearClearL = prevClearL || nextClearL
   const nearPalatalKOrGOrY = prev === "k" || prev === "g" || prev === "y" ||
                              next === "k" || next === "g"
@@ -188,11 +290,28 @@ function applyHDrop(word: string): string {
   return word.replace(/hane/g, "ːane")
 }
 
-function applyGhRules(word: string): string {
+const NARROW_HANE_COMPOUNDS = new Set(["pastahane", "postahane", "pastane", "postane"])
+
+function applyNarrowHDrop(word: string): string {
+  if (!NARROW_HANE_COMPOUNDS.has(word)) return word
+  return word.replace(/hane$/, "ne")
+}
+
+function applyGhRules(word: string, profile: TranscriptionProfile = "legacy"): string {
   // Uppercase J marks the glide after input has been lowercased.
   let result = word.replace(/eğ/g, "eJ")
   result = result.replace(/([aeıioöuü])ğ\1/g, "$1ː")
-  result = result.replace(/([aeıioöuü])ğ(?=[^aeıioöuü]|$)/g, "$1ː")
+
+  if (profile === "ergenç-uzun") {
+    result = result.replace(/([aeıioöuü])ğ(?=[^aeıioöuü]|$)/g, (match, vowel: string, offset: number) => {
+      const right = result[offset + match.length]
+      if (right === undefined || word === "ağrı") return `${vowel}ː`
+      return `${vowel}ˑ`
+    })
+  } else {
+    result = result.replace(/([aeıioöuü])ğ(?=[^aeıioöuü]|$)/g, "$1ː")
+  }
+
   return result.replace(/([aeıioöuü])ğ([aeıioöuü])/g, "$1$2")
 }
 
@@ -204,6 +323,23 @@ const CONTRACTION_MAP: Record<string, string> = {
 
 function applyContractions(word: string): string {
   return CONTRACTION_MAP[word] ?? word
+}
+
+function applyLexicalAFeatures(word: string): string {
+  const evidence = A_LEXICAL_EVIDENCE[word]
+  if (!evidence) return word
+
+  const chars = word.split("")
+  let vowelOrdinal = 0
+  for (let i = 0; i < chars.length; i++) {
+    if (!isVowel(chars[i])) continue
+    vowelOrdinal++
+    if (evidence.vowels[vowelOrdinal]?.duration !== "long") continue
+    if (chars[i + 1] === "ː" || chars[i + 1] === "ˑ") continue
+    chars.splice(i + 1, 0, "ː")
+    i++
+  }
+  return chars.join("")
 }
 
 const LEXICAL_LENGTH_MAP: Record<string, string> = {
@@ -219,6 +355,16 @@ const LEXICAL_LENGTH_MAP: Record<string, string> = {
 
 function applyLexicalLength(word: string): string {
   return LEXICAL_LENGTH_MAP[word] ?? word
+}
+
+const NARROW_LEXICAL_LENGTH_MAP: Record<string, string> = {
+  lider: "liˑder",
+  memur: "meˑmur",
+  temin: "teˑmin",
+}
+
+function applyNarrowLexicalLength(word: string): string {
+  return NARROW_LEXICAL_LENGTH_MAP[word] ?? word
 }
 
 // ──────────────────────────────────────────────
@@ -244,16 +390,23 @@ function applyNLAssimilation(word: string): string {
 // ──────────────────────────────────────────────
 function transcribeWord(rawWord: string, options: TranscriptionOptions): string {
   const rules = { ...DEFAULT_RULES, ...options.rules }
+  const profile = options.profile ?? "ergenç-uzun"
   // 1. Ön işleme zinciri
   const normalized = normalizeTurkishInput(rawWord)
+  const sourceWord = normalized.word
   let word = normalized.word
   if (rules.assimilation) {
     word = applyContractions(word)
+    if (profile === "ergenç-uzun") {
+      word = applyNarrowHDrop(word)
+      word = applyLexicalAFeatures(word)
+    }
     word = applyLexicalLength(word)
+    if (profile === "ergenç-uzun") word = applyNarrowLexicalLength(word)
     word = applyMetathesis(word)
     word = applyVowelDrop(word, normalized.specialName)
-    word = applyGhRules(word)
-    word = applyHDrop(word)
+    word = applyGhRules(word, profile)
+    if (profile === "legacy") word = applyHDrop(word)
     word = applyNAssimilation(word)
     word = applyNLAssimilation(word)
   }
@@ -280,7 +433,7 @@ function transcribeWord(rawWord: string, options: TranscriptionOptions): string 
     if (isVowel(c)) {
       // ── Düzeltme işaretli (uzun) ünlüler ──
       if (c === "â") {
-        result += isFrontA(chars, i) ? "aː" : "ɑː"
+        result += isFrontA(chars, i, sourceWord, profile) ? "aː" : "ɑː"
         continue
       }
       if (c === "î") { result += "iː"; continue }
@@ -291,7 +444,7 @@ function transcribeWord(rawWord: string, options: TranscriptionOptions): string 
       if (c === "a") {
         if (!rules.allophones) { result += "a"; continue }
         // The length marker is emitted separately on the next iteration.
-        result += isFrontA(chars, i) ? "a" : "ɑ"
+        result += isFrontA(chars, i, sourceWord, profile) ? "a" : "ɑ"
         continue
       }
 
@@ -304,14 +457,17 @@ function transcribeWord(rawWord: string, options: TranscriptionOptions): string 
       }
 
       // ── /ı/ ──
-      // Değişkesi yok: daima ortadil-düz-dar [ϊ]
-      if (c === "ı") { result += rules.allophones ? "ϊ" : "ɯ"; continue }
+      // Narrow textbook layer uses [ɨ]; the legacy glyph remains available to the legacy profile.
+      if (c === "ı") {
+        result += rules.allophones ? profile === "ergenç-uzun" ? "ɨ" : "ϊ" : "ɯ"
+        continue
+      }
 
       // ── /i/ ──
       // Kısa → açık [ɪ], uzun (ğ sonrası) → kapalı [i]
       if (c === "i") {
         if (!rules.allophones) { result += "i"; continue }
-        const isLong = prev === "ğ" || next === "ː"
+        const isLong = prev === "ğ" || next === "ː" || next === "ˑ"
         result += isLong ? "i" : "ɪ"
         continue
       }
@@ -320,7 +476,7 @@ function transcribeWord(rawWord: string, options: TranscriptionOptions): string 
       // Türkçe kökenli kısa → açık [ɔ], alıntı/uzun → kapalı [o]
       if (c === "o") {
         if (!rules.allophones) { result += "o"; continue }
-        const isLong = prev === "ğ" || next === "ː"
+        const isLong = prev === "ğ" || next === "ː" || next === "ˑ"
         result += isLong ? "o" : "ɔ"
         continue
       }
@@ -329,7 +485,7 @@ function transcribeWord(rawWord: string, options: TranscriptionOptions): string 
       // Açık [œ] (genel), kapalı [ø] (uzun/ğ sonrası); sözcük sonunda kullanılmaz (Türkçe kısıtı)
       if (c === "ö") {
         if (!rules.allophones) { result += "ö"; continue }
-        const isLong = prev === "ğ" || next === "ː"
+        const isLong = prev === "ğ" || next === "ː" || next === "ˑ"
         result += isLong ? "ø" : "œ"
         continue
       }
@@ -338,8 +494,8 @@ function transcribeWord(rawWord: string, options: TranscriptionOptions): string 
       // Kısa [U], uzun [u]. Uzunluk işareti ayrıca yazılır.
       if (c === "u") {
         if (!rules.allophones) { result += "u"; continue }
-        const isLong = prev === "ğ" || next === "ː"
-        result += isLong ? "u" : "U"
+        const isLong = prev === "ğ" || next === "ː" || next === "ˑ"
+        result += isLong ? "u" : profile === "ergenç-uzun" ? "ʊ" : "U"
         continue
       }
 
@@ -347,8 +503,8 @@ function transcribeWord(rawWord: string, options: TranscriptionOptions): string 
       // Açık [Y], kapalı [y] (uzun/ğ sonrası)
       if (c === "ü") {
         if (!rules.allophones) { result += "y"; continue }
-        const isLong = prev === "ğ" || next === "ː"
-        result += isLong ? "y" : "Y"
+        const isLong = prev === "ğ" || next === "ː" || next === "ˑ"
+        result += isLong ? "y" : profile === "ergenç-uzun" ? "ʏ" : "Y"
         continue
       }
 
@@ -361,7 +517,7 @@ function transcribeWord(rawWord: string, options: TranscriptionOptions): string 
     // Kalın ünlü sonrası → sade uzatma
     // İnce ünlü sonrası → diphthong kısaltması (diphthong oluşur)
     if (c === "ğ") {
-      result += "ː"
+      result += ["â", "î", "û"].includes(prev) ? "" : "ː"
       continue
     }
 
@@ -394,8 +550,8 @@ function transcribeWord(rawWord: string, options: TranscriptionOptions): string 
       const front = !palatalizationException && rules.allophones &&
                     ((prev.length > 0 && REAL_FRONT_VOWELS.includes(prev)) ||
                     (next.length > 0 && REAL_FRONT_VOWELS.includes(next)) ||
-                    (next === "a" && isFrontA(chars, i + 1)) ||
-                    (next === "â" && isFrontA(chars, i + 1)))
+                    (next === "a" && isFrontA(chars, i + 1, sourceWord, profile)) ||
+                    (next === "â" && isFrontA(chars, i + 1, sourceWord, profile)))
       const base = front ? "c" : "k"
       const aspirate = rules.aspiration && isWordOrSyllableStart(chars, i) && isVowel(next) && !isLast
       result += aspirate ? base + "ʰ" : base
@@ -430,8 +586,8 @@ function transcribeWord(rawWord: string, options: TranscriptionOptions): string 
       const preserveVoiced = isVoicedFinalException(word, c)
       const front = (prev.length > 0 && REAL_FRONT_VOWELS.includes(prev)) ||
                     (next.length > 0 && REAL_FRONT_VOWELS.includes(next)) ||
-                    (next === "a" && isFrontA(chars, i + 1)) ||
-                    (next === "â" && isFrontA(chars, i + 1))
+                    (next === "a" && isFrontA(chars, i + 1, sourceWord, profile)) ||
+                    (next === "â" && isFrontA(chars, i + 1, sourceWord, profile))
       if (isLast && preserveVoiced) {
         result += "ɡ"
       } else if (isLast) {
@@ -467,9 +623,9 @@ function transcribeWord(rawWord: string, options: TranscriptionOptions): string 
     // ── /l/ – ince/kalın değişke ──
     if (c === "l") {
       if (!rules.allophones) { result += "l"; continue }
-      const lexicalThin = isLexicalThinL(word, i)
-      const prevIsFrontA = prev === "a" || prev === "â" ? isFrontA(chars, i - 1) : false
-      const nextIsFrontA = next === "a" || next === "â" ? isFrontA(chars, i + 1) : false
+      const lexicalThin = isLexicalThinL(sourceWord, i) || hasLexicalClearLateral(sourceWord, i + 1)
+      const prevIsFrontA = prev === "a" || prev === "â" ? isFrontA(chars, i - 1, sourceWord, profile) : false
+      const nextIsFrontA = next === "a" || next === "â" ? isFrontA(chars, i + 1, sourceWord, profile) : false
       const longFrontNeighbor = ["â", "î", "û"].includes(prev) || ["â", "î", "û"].includes(next)
       const rightVowelDominates = isVowel(next)
       const vowelContext = rightVowelDominates ? isFrontVowel(next) : isFrontVowel(prev)
@@ -694,7 +850,7 @@ function getSourceOnset(source: string, target: number): string {
   return clean.slice(previousPos + 1, targetPos).slice(-1)
 }
 
-const IPA_VOWEL_CHARS = "aɑeɛæɯϊɪiɔøœʊUuʏYyoIα"
+const IPA_VOWEL_CHARS = "aɑeɛæɯɨϊɪiɔøœʊUuʏYyoIα"
 const IPA_LENGTH_MARKS = "ːˑ:."
 
 function getIPAVowelGroups(transcribed: string): number[] {
@@ -702,6 +858,10 @@ function getIPAVowelGroups(transcribed: string): number[] {
   let inVowel = false
   for (let i = 0; i < transcribed.length; i++) {
     const c = transcribed[i]
+    if (c === "∙" && transcribed[i + 1] === "I") {
+      i++
+      continue
+    }
     if (IPA_VOWEL_CHARS.includes(c)) {
       if (!inVowel) starts.push(i)
       inVowel = true
@@ -743,15 +903,25 @@ function addStress(transcribed: string, source: string, specialName: boolean): s
   return transcribed.slice(0, position) + "ˈ" + transcribed.slice(position)
 }
 
-function prepareStressWord(word: string, rules: typeof DEFAULT_RULES, specialName: boolean): string {
+function prepareStressWord(
+  word: string,
+  rules: typeof DEFAULT_RULES,
+  specialName: boolean,
+  profile: TranscriptionProfile,
+): string {
   let result = word
   if (rules.assimilation) {
     result = applyContractions(result)
+    if (profile === "ergenç-uzun") {
+      result = applyNarrowHDrop(result)
+      result = applyLexicalAFeatures(result)
+    }
     result = applyLexicalLength(result)
+    if (profile === "ergenç-uzun") result = applyNarrowLexicalLength(result)
     result = applyMetathesis(result)
     result = applyVowelDrop(result, specialName, true)
-    result = applyGhRules(result)
-    result = applyHDrop(result)
+    result = applyGhRules(result, profile)
+    if (profile === "legacy") result = applyHDrop(result)
     result = applyNAssimilation(result)
     result = applyNLAssimilation(result)
   }
@@ -773,11 +943,53 @@ export function turkishToIPA(text: string, options: TranscriptionOptions): strin
       if (token.match(/^[\s.,!?;:—\-()'"«»""]+$/)) return token
       const normalized = normalizeTurkishInput(token)
       const transcribed = transcribeWord(token, options)
-      const stressWord = prepareStressWord(normalized.word, rules, normalized.specialName)
+      const stressWord = prepareStressWord(
+        normalized.word,
+        rules,
+        normalized.specialName,
+        options.profile ?? "ergenç-uzun",
+      )
       const withStress = !options.broad && rules.stress
         ? addStress(transcribed, stressWord, normalized.specialName)
         : transcribed
       return options.broad ? `/${withStress}/` : `[${withStress}]`
     })
     .join("")
+}
+
+export function transcribe(text: string, options?: TranscribeOptions & { trace?: false }): string
+export function transcribe(text: string, options: TranscribeOptions & { trace: true }): TranscriptionTrace
+export function transcribe(text: string, options: TranscribeOptions = {}): string | TranscriptionTrace {
+  const detail = options.detail ?? "narrow"
+  const register = options.register ?? "citation"
+  const notation = options.notation ?? "textbook"
+  const variants = options.variants ?? "primary"
+  const analysis = options.analysis ?? "surface"
+  const boundaries = options.boundaries ?? "preserve"
+  const evidence = options.evidence ?? "none"
+
+  const legacyOptions: TranscriptionOptions = {
+    broad: detail !== "narrow",
+    profile: notation === "legacy" ? "legacy" : "ergenç-uzun",
+    rules: detail === "traditional"
+      ? { allophones: false, assimilation: true, aspiration: false, stress: false }
+      : undefined,
+  }
+  const output = turkishToIPA(text, legacyOptions)
+
+  if (!options.trace) return output
+
+  return {
+    input: text,
+    normalized: normalizeTurkishInput(text).word,
+    output,
+    detail,
+    register,
+    notation,
+    variants,
+    analysis,
+    boundaries,
+    evidence,
+    decisions: [{ rule: "C02.compatibility", before: text, after: output }],
+  }
 }
