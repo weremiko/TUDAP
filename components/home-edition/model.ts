@@ -60,7 +60,7 @@ export function coverStory(story: Story) {
     line: parts[1],
     italic: parts[2],
     teaser: parts[3] || "",
-    topic: ["Blog", story.day].filter(Boolean).join("   /   "),
+    topic: ["İçerikler", story.day].filter(Boolean).join("   /   "),
     author: story.author,
     href: story.href,
   }

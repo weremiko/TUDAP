@@ -15,7 +15,7 @@ const GROUPS = [
   { title: "Hero istatistikleri ve terim arama", keys: ["stat_1_value", "stat_1_label", "stat_2_value", "stat_2_label", "stat_3_value", "stat_3_label", "term_search_label", "term_search_placeholder", "term_search_button"] },
   { title: "Etkinlik ajandası", keys: ["roadmap_eyebrow", "roadmap_title", "roadmap_link_label", "events_empty_title", "events_empty_description"] },
   { title: "Araçlar ve kartlar", keys: ["tools_eyebrow", "tools_title", "tab_tools", "tab_resources", "tab_platform", "tool_transcriber_title", "tool_transcriber_desc", "tool_transcriber_href", "tool_glossary_title", "tool_glossary_desc", "tool_glossary_href", "resource_blog_title", "resource_blog_desc", "resource_blog_href", "resource_agenda_title", "resource_agenda_desc", "resource_agenda_href", "platform_about_title", "platform_about_desc", "platform_about_href", "platform_team_title", "platform_team_desc", "platform_team_href"] },
-  { title: "Blog ve sözlük araması", keys: ["blog_eyebrow", "blog_title", "glossary_eyebrow", "glossary_title", "glossary_description", "glossary_prompts", "glossary_input_label", "glossary_search_button"] },
+  { title: "İçerikler ve sözlük araması", keys: ["blog_eyebrow", "blog_title", "glossary_eyebrow", "glossary_title", "glossary_description", "glossary_prompts", "glossary_input_label", "glossary_search_button"] },
 ] as const
 
 type SectionValue = { key: string; label: string; content: string }

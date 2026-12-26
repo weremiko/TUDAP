@@ -26,7 +26,7 @@ export default async function AdminHomepagePage() {
       <header>
         <p className="mb-2 flex items-center gap-2 text-sm font-medium text-muted-foreground"><House className="size-4" />Site içeriği</p>
         <h1 className="font-serif text-3xl font-bold tracking-tight">Ana sayfa</h1>
-        <p className="mt-2 text-sm text-muted-foreground">Metinleri, kartları, bağlantıları ve arama alanlarını düzenleyin. Blog yazıları ve etkinlikler kendi yönetim alanlarından güncellenir.</p>
+        <p className="mt-2 text-sm text-muted-foreground">Metinleri, kartları, bağlantıları ve arama alanlarını düzenleyin. İçerikler ve etkinlikler kendi yönetim alanlarından güncellenir.</p>
       </header>
       <HomepageContentEditor sections={sections} />
     </div>

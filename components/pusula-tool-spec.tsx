@@ -359,7 +359,7 @@ export default function PusulaToolSpec() {
         )}
 
         {phase === "intro" && <p className={styles.noticeBottom}>{lang === "tr" ? "Sonuçlar tarayıcıda hesaplanır ve hiçbir cevap sunucuya gönderilmez." : "Results are calculated in your browser and no answers are sent to a server."}</p>}
-        {phase === "result" && <><div className={styles.links}><Link href="/blog">Blog</Link><Link href="/terim-sozlugu">Terim sözlüğü</Link></div><p className={styles.noticeBottom}>{text.notice}</p></>}
+        {phase === "result" && <><div className={styles.links}><Link href="/blog">İçerikler</Link><Link href="/terim-sozlugu">Terim sözlüğü</Link></div><p className={styles.noticeBottom}>{text.notice}</p></>}
       </main>
       <SiteFooter />
     </div>

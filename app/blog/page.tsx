@@ -56,7 +56,7 @@ export default async function BlogPage() {
     <div className="min-h-screen bg-background flex flex-col">
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: serializeJsonLd(blogJsonLd) }} />
       <SiteHeader />
-      <SectionCover art="yaprak" title="Blog"><p>Fonetik, morfoloji ve Türkçe dil araştırmaları üzerine yazı, video ve slaytlar.
+      <SectionCover art="yaprak" title="İçerikler"><p>Fonetik, morfoloji ve Türkçe dil araştırmaları üzerine yazı, video ve slaytlar.
           </p></SectionCover>
       <main className="container mx-auto px-4 sm:px-6 lg:px-8 max-w-7xl py-14 flex-1">
 

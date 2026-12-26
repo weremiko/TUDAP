@@ -142,7 +142,7 @@ export function Edition({ home, stories, events, people }: Props) {
 
         <Calendar agenda={agenda} events={events} home={home} />
         {further.length > 0 && (
-          <Reading items={further} title={home.resource_blog_title || "Blog"} blog={blog} />
+          <Reading items={further} title={home.resource_blog_title || "İçerikler"} blog={blog} />
         )}
         {stories.length === 0 && (
           <section className={s.intro}>

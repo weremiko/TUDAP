@@ -186,7 +186,7 @@ export default async function GlossaryTermPage({ params }: Props) {
               <p className="text-xs font-bold uppercase tracking-[0.16em] text-primary">Okumaya devam et</p>
               <h2 id="related-articles" className="mt-2 font-serif text-3xl font-semibold text-foreground">İlgili yazılar</h2>
               <p className="mt-2 text-sm leading-relaxed text-muted-foreground">
-                Bu terimle bağlantılı blog içerikleri.
+                Bu terimle bağlantılı içerikler.
               </p>
               {relatedPosts.length > 0 ? (
                 <ul className="mt-5 space-y-3">
@@ -215,7 +215,7 @@ export default async function GlossaryTermPage({ params }: Props) {
                     Bu terimle ilişkili yayımlanmış bir yazı bulunamadı.
                   </p>
                   <Link href="/blog" className="mt-3 inline-flex items-center gap-1 text-sm font-semibold text-primary hover:underline">
-                    Blog yazılarını keşfet
+                    İçerikleri keşfet
                     <ArrowUpRight className="h-4 w-4" aria-hidden="true" />
                   </Link>
                 </div>

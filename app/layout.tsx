@@ -42,7 +42,7 @@ export const metadata: Metadata = {
   twitter: {
     card: "summary_large_image",
     title: "TÜDAP — Türkçe Dilbilim Araştırma Platformu",
-    description: "Türkçe dilbilim araştırmaları için ücretsiz araçlar, blog ve etkinlik ajandası.",
+    description: "Türkçe dilbilim araştırmaları için ücretsiz araçlar, içerikler ve etkinlik ajandası.",
     images: ["/og-image.png"],
   },
   icons: { icon: "/icon.png", apple: "/icon.png" },

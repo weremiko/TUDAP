@@ -69,7 +69,7 @@ export function navigation(home: Record<string, string>, en = false) {
     },
   ]
   const links = [
-    ["Blog", blog],
+    ["İçerikler", blog],
     ["Ajanda", agenda],
     ["Hakkında", about],
     ["Takımımız", team],
@@ -86,7 +86,7 @@ export function navigation(home: Record<string, string>, en = false) {
       : tools,
     links: en
       ? [
-          ["Blog", blog],
+          ["Contents", blog],
           ["Events", agenda],
           ["About", "/en/about"],
           ["Team", team],

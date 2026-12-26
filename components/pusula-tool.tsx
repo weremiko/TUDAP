@@ -302,7 +302,7 @@ export default function PusulaTool() {
           <p className={styles.eyebrow}>ARAÇLAR <span>·</span> 3 DAKİKA</p>
           <h1>Dilbilim <em>Pusulası</em></h1>
           <p className={styles.lead}>20 önerme, 5 şık. Sonunda dilbilimdeki yerin, gerçek hayatta kime benzediğin ve tez danışmanının seni nasıl gördüğü belli olacak.</p>
-          <p className={styles.notice}><strong>Eğlence amaçlıdır.</strong> Bu test bilimsel bir ölçek değildir; dilbilimcilerle yapılan eşleştirmeler dostane bir şakadır. Akademik içerik için <Link href="/blog">blog</Link> ve <Link href="/terim-sozlugu">terim sözlüğü</Link> bölümlerine bakın.</p>
+          <p className={styles.notice}><strong>Eğlence amaçlıdır.</strong> Bu test bilimsel bir ölçek değildir; dilbilimcilerle yapılan eşleştirmeler dostane bir şakadır. Akademik içerik için <Link href="/blog">içerikler</Link> ve <Link href="/terim-sozlugu">terim sözlüğü</Link> bölümlerine bakın.</p>
         </header>
 
         {phase === "intro" && (
