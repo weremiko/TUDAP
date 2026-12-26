@@ -1,7 +1,8 @@
 "use server"
 
+import { lower } from "@/lib/ipa/morphology"
 import { db } from "@/lib/db"
-import { turkishToIPA } from "@/lib/turkish-to-ipa"
+import { transcribe as convertIPA } from "@/lib/turkish-to-ipa"
 import { customTranscriptions, moderatorActionLogs, queryLogs, user } from "@/lib/db/schema"
 import { desc, count, ilike, or, and, gte, eq, sql } from "drizzle-orm"
 import { auth } from "@/lib/auth"
@@ -92,18 +93,8 @@ export async function getModeratorActionLogs(page = 1) {
 
 type TranscriptionMode = "narrow" | "broad" | "traditional"
 
-function getTranscriptionOptions(mode: TranscriptionMode) {
-  return {
-    broad: mode !== "narrow",
-    rules:
-      mode === "traditional"
-        ? { allophones: false, assimilation: true, aspiration: false, stress: false }
-        : undefined,
-  }
-}
-
 // Authenticate each conversion, including requests from an already-open tab.
-export async function transcribe(text: string, mode: TranscriptionMode, viewer: string) {
+export async function transcribe(text: string, mode: TranscriptionMode, viewer: string, connected = false) {
   const requestHeaders = await headers()
   const session = await auth.api.getSession({ headers: requestHeaders })
   if (!session?.user || session.user.id !== viewer) return { status: "auth" } as const
@@ -121,7 +112,7 @@ export async function transcribe(text: string, mode: TranscriptionMode, viewer: 
       .where(and(eq(queryLogs.userId, userId), gte(queryLogs.createdAt, new Date(Date.now() - 60000))))
     if (Number(minuteCount) >= MEMBER_MINUTE_LIMIT) return { status: "limit" } as const
   }
-  const rules = await db
+  const rules = mode === "traditional" ? [] : await db
     .select({ input: customTranscriptions.input, output: customTranscriptions.output })
     .from(customTranscriptions)
     .orderBy(desc(customTranscriptions.createdAt))
@@ -130,35 +121,28 @@ export async function transcribe(text: string, mode: TranscriptionMode, viewer: 
       if ((error as {cause?:{code?:string}})?.cause?.code === "42P01") return []
       throw error
     })
-  // Apply custom transcriptions BEFORE IPA conversion:
-  // Split input into tokens, if a token matches a custom rule use that output directly,
-  // otherwise run it through turkishToIPA normally.
-  let ipa: string
-  if (rules.length > 0) {
-    const customMap = new Map(rules.map((c) => [c.input.toLowerCase().trim(), c.output]))
-    const tokens = clean.split(/(\s+|[.,!?;:—\-()'"«»""])/g)
-    ipa = tokens
-      .map((token) => {
-        if (!token) return ""
-        // Keep punctuation/whitespace as-is
-        if (token.match(/^[\s.,!?;:—\-()'"«»""]+$/)) return token
-        const key = token.toLowerCase()
-        if (customMap.has(key)) {
-          return customMap.get(key)!
-        }
-        return turkishToIPA(token, getTranscriptionOptions(mode))
-      })
-      .join("")
-  } else {
-    ipa = turkishToIPA(clean, getTranscriptionOptions(mode))
+  // Eski tabloda mod alanı yok. İşaretli karşılıklar yalnız ilgili gösterime aittir.
+  // İşaretsiz eski kayıtlar dar modda kalır. WikiPron tahminleri veritabanından bağımsızdır.
+  const overrides = new Map<string,string>()
+  if (mode !== "traditional") {
+    for (const row of rules) {
+      const key = lower(row.input.trim())
+      const output = row.output.trim()
+      const broad = output.startsWith("/") && output.endsWith("/")
+      if (broad === (mode === "broad") && !overrides.has(key)) overrides.set(key,output)
+    }
   }
+  const linked = connected === true && mode === "narrow"
+  const ipa = convertIPA(clean, {
+    detail: mode, register: linked ? "connected" : "citation", overrides,
+  })
 
   try {
     await db.insert(queryLogs).values({
       inputText: clean,
       ipaOutput: ipa,
       charCount: clean.length,
-      transcriptionType: mode === "broad" ? "broad" : "narrow",
+      transcriptionType: linked ? "narrow-connected" : mode,
       userId,
     })
   } catch {

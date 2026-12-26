@@ -24,28 +24,28 @@ function countWords(text: string): number {
 
 // ── Reference tables ───────────────────────────────────────────────────────────
 const VOWELS: [string, string, string][] = [
-  ["a", "α / αː / a", "Artdamaksıl Türkçe / ğ yanında / yabancı ödünç"],
+  ["a", "ɑ / ɑː / a / aː", "Gövdeye bağlı nitelik ve süre"],
   ["e", "ɛ / e", "Açık (tek/son hece) / kapalı (ilk hece)"],
-  ["ı", "ϊ", "Ortadil düz dar (değişkesiz)"],
+  ["ı", "ï", "Ortadil düz dar (değişkesiz)"],
   ["i", "ɪ / i", "Kısa açık / uzun kapalı"],
   ["o", "ɔ / o", "Kısa açık / alıntı-uzun kapalı"],
   ["ö", "œ / ø", "Açık / kapalı (uzun/ğ sonrası)"],
-  ["u", "U / ʊ:", "Kısa açık / alıntı-uzun"],
-  ["ü", "Y / y", "Açık / kapalı (ğ sonrası)"],
+  ["u", "ʊ / u", "Kısa açık / alıntı-uzun"],
+  ["ü", "ʏ / y", "Açık / kapalı (ğ sonrası)"],
 ]
 
 const CONSONANTS: [string, string, string][] = [
   ["c", "dʒ / tʃ", "Ötümlü / sonseste ötümsüz"],
   ["ç", "tʃ", "Ötümsüz postalveolar afrikat"],
-  ["ğ", "ː", "Ünlü uzatması (yapı harfi, ses değeri yok)"],
-  ["h (ön ünlü)", "h", "Gırtlak sürtünücü — ön ünlü (e,i,ö,ü) yanında veya sözcük başında"],
+  ["ğ", "ː / ˑ / j / ∅", "Ünlü dizisine bağlı süre veya kayma"],
+  ["h (ön ünlü)", "ç", "Öndil ünlüsü yanında sürtünücü"],
   ["h (art ünlü)", "x", "Art damak sürtünücü — art ünlü (a,ı,o,u) yanında"],
   ["j", "ʒ", "Ötümlü postalveolar frikatif"],
   ["r", "r / ɼ / ɣ", "Baş (çok vuruşlu) / iç (tek vuruşlu) / son"],
   ["ş", "ʃ", "Ötümsüz postalveolar frikatif"],
-  ["y", "j / ∙I / :", "Önses / hece-sonu / i sonrası uzatma"],
-  ["p", "pʰ / p", "Önseste üflemeli / sonseste veya sonses"],
-  ["t", "tʰ / t", "Önseste üflemeli / sonseste veya sonses"],
+  ["y", "j / ∙I / ː", "Önses / hece-sonu / i sonrası uzatma"],
+  ["p", "pʰ / p", "Soluklu ve soluksuz değişkeler"],
+  ["t", "tʰ / t", "Soluklu ve soluksuz değişkeler"],
   ["k (ön)", "cʰ / c", "Damaksıl k, önseste üflemeli / sonses"],
   ["k (arka)", "kʰ / k", "Art damaksıl k, önseste üflemeli / sonses"],
   ["l (ince)", "l", "Öndil ünlüleri yanında"],
@@ -53,8 +53,7 @@ const CONSONANTS: [string, string, string][] = [
   ["n (k/g önü)", "ŋ", "Art damak öncesi"],
   ["n (f/v önü)", "ɱ", "Diş-dudak öncesi"],
   ["v (düz)", "v", "Düz ünlüler (a,e,ı,i) yanında"],
-  ["v (yuvarlak)", "β", "Yuvarlak ünlüler (o,ö,u,ü) yanında"],
-  ["v (arası)", "ʋ", "Yuvarlak-düz ünlü arasında (içses)"],
+  ["v (arası)", "ʋ", "Yuvarlak ünlü komşuluğunda, ünlüler arasında"],
 ]
 
 const LOADING_STEPS_TR = ["Veri temizleniyor…", "Algoritma çalışıyor…", "Sonuçlar derleniyor…"]
@@ -68,7 +67,7 @@ const UI = {
     title: "Sesbilimsel Abece Çeviricisi",
     desc: "Türkçe metinleri Uluslararası Fonetik Alfabe formatına dönüştürün. Türkiye Türkçesi boğumlanma özelliklerine dayalı akademik transkripsiyon.",
     methodology:
-      "Motorumuz kural tabanlı çalıştığı için bağlamsal istisnalarda sapmalar olabilmektedir; temel mantık Ergenç (2002)'ye dayanmaktadır.",
+      "Dar ve geniş çevriyazı Ergenç ve Uzun’u (2020) temel alır. Karşılaştırmalı mod WikiPron verisinden öğrenilen çevrelere göre tahmin üretir.",
     broad: "Geniş Transkripsiyon",
     refOpen: "IPA Referans",
     refClose: "Referansı Kapat",
@@ -112,7 +111,7 @@ const UI = {
     title: "Phonetic Transcription Tool",
     desc: "Convert Turkish text into International Phonetic Alphabet notation. Academic broad transcription based on Turkish phonological properties.",
     methodology:
-      "Because the engine is rule-based, deviations may occur in contextual exceptions; its core logic is based on Ergenç (2002).",
+      "Narrow and broad modes follow Ergenç and Uzun (2020). Comparative mode predicts pronunciations using contexts learned from WikiPron.",
     broad: "Broad Transcription",
     refOpen: "IPA Reference",
     refClose: "Close Reference",
@@ -164,14 +163,31 @@ export function TranscriberPage({ lang = "tr", userId }: { lang?: "tr" | "en"; u
   const { data: session, isPending, error: sessionError } = useSession()
   const signIn = accountUrl("sign-in", lang === "tr" ? "/cevirici" : "/en/transcriber")
   const [savedInput, setSavedInput, , inputHydrated] = useLocalStorage<string>(LS_INPUT + ":" + userId, "")
-  const resultKey = LS_INPUT + ":result:" + userId
+  const resultKey = LS_INPUT + ":ipa3-i-diaeresis:" + userId
   const [savedMode, setSavedMode, , modeHydrated] = useLocalStorage<TranscriptionMode>(LS_MODE, "narrow")
   const [savedDark, setSavedDark, , darkHydrated] = useLocalStorage<boolean>(LS_DARK, false)
 
   const [inputText, setInputText] = useState("")
   const [outputText, setOutputText] = useState("")
   const [transcriptionMode, setTranscriptionMode] = useState<TranscriptionMode>("narrow")
+  const [connected, setConnected] = useState(false)
   const [isDark, setIsDark] = useState(false)
+  const comparison = transcriptionMode === "traditional"
+  const isNarrow = transcriptionMode === "narrow"
+  const modeHint = isNarrow
+    ? lang === "tr" ? "Ergenç ve Uzun (2020) · Ses değişkeleri, süre ve vurgu" : "Ergenç and Uzun (2020) · Allophones, duration and stress"
+    : comparison
+      ? lang === "tr" ? "WikiPron Türkçe · Geniş kayıtlardan öğrenilen çevrelere göre IPA tahmini" : "WikiPron Turkish · IPA prediction from broad transcription contexts"
+      : lang === "tr" ? "Ergenç ve Uzun (2020) · Sesbirimler ve uzunluk" : "Ergenç and Uzun (2020) · Phonemes and length"
+  const broadVowels: typeof VOWELS = [
+    ["a e ı i", comparison ? "a e ɯ i" : "a e ï i", ""],
+    ["o ö u ü", "o ø u y", ""], ["â î û", "aː iː uː", ""],
+  ]
+  const broadConsonants: typeof CONSONANTS = [
+    ["c ç", comparison ? "d͡ʒ t͡ʃ" : "dʒ tʃ", ""], ["j ş y", "ʒ ʃ j", ""],
+    ["k g l", comparison ? "k ~ c, ɡ ~ ɟ, l ~ ɫ" : "k ɡ l", ""],
+    ["h n r", comparison ? "h n ɾ" : "h n r", ""], ["ğ", "ː / j / ∅", ""],
+  ]
   const [showReference, setShowReference] = useState(false)
   const [isProcessing, setIsProcessing] = useState(false)
   const [loadingStep, setLoadingStep] = useState(0)
@@ -221,8 +237,10 @@ export function TranscriberPage({ lang = "tr", userId }: { lang?: "tr" | "en"; u
     setInputText(savedInput)
     try {
       const last = JSON.parse(localStorage.getItem(resultKey) || "null")
-      if (last?.text === savedInput && last?.mode === savedMode && typeof last.ipa === "string")
+      if (last?.text === savedInput && last?.mode === savedMode && typeof last.ipa === "string") {
+        setConnected(savedMode === "narrow" && last.linked === true)
         setOutputText(last.ipa)
+      }
     } catch {
       /* Storage may be unavailable. */
     }
@@ -241,7 +259,7 @@ export function TranscriberPage({ lang = "tr", userId }: { lang?: "tr" | "en"; u
     } catch {}
   }
 
-  const processInput = async (raw: string, mode: TranscriptionMode) => {
+  const processInput = async (raw: string, mode: TranscriptionMode, linked = mode === "narrow" && connected) => {
     if (!raw.trim()) return
     const current = ++revision.current
     setIsProcessing(true)
@@ -250,7 +268,7 @@ export function TranscriberPage({ lang = "tr", userId }: { lang?: "tr" | "en"; u
       const clean = await sanitizeInput(raw)
       if (!clean || current !== revision.current) return
       setLoadingStep(1)
-      const result = await transcribe(clean, mode, userId)
+      const result = await transcribe(clean, mode, userId, linked)
       if (current !== revision.current) return
       if (result.status === "auth") {
         window.location.replace(signIn)
@@ -268,7 +286,7 @@ export function TranscriberPage({ lang = "tr", userId }: { lang?: "tr" | "en"; u
       setLoadingStep(2)
       setOutputText(result.ipa)
       try {
-        localStorage.setItem(resultKey, JSON.stringify({ text: raw, mode, ipa: result.ipa }))
+        localStorage.setItem(resultKey, JSON.stringify({ text: raw, mode, linked, ipa: result.ipa }))
       } catch {}
     } catch {
       if (current === revision.current)
@@ -305,6 +323,12 @@ export function TranscriberPage({ lang = "tr", userId }: { lang?: "tr" | "en"; u
     setTranscriptionMode(mode)
     setSavedMode(mode)
     if (inputText.trim()) processInput(inputText, mode)
+  }
+
+  const changeRegister = (value: boolean) => {
+    cancelInput()
+    setConnected(value)
+    if (inputText.trim()) processInput(inputText, "narrow", value)
   }
 
   const toggleDarkMode = () => {
@@ -437,7 +461,7 @@ export function TranscriberPage({ lang = "tr", userId }: { lang?: "tr" | "en"; u
               <div className="flex items-start justify-between mb-6">
                 <div>
                   <h3 className="text-base font-serif font-semibold text-foreground">{t.refTitle}</h3>
-                  <p className="text-xs text-muted-foreground mt-0.5">{t.refSub}</p>
+                  <p className="text-xs text-muted-foreground mt-0.5">{modeHint}</p>
                 </div>
                 <Button
                   variant="ghost"
@@ -450,8 +474,8 @@ export function TranscriberPage({ lang = "tr", userId }: { lang?: "tr" | "en"; u
               </div>
               <div className="grid md:grid-cols-2 gap-6">
                 {[
-                  { label: t.vowels, rows: VOWELS, wClass: "w-12" },
-                  { label: t.consonants, rows: CONSONANTS, wClass: "w-16" },
+                  { label: t.vowels, rows: isNarrow ? VOWELS : broadVowels, wClass: "w-12" },
+                  { label: t.consonants, rows: isNarrow ? CONSONANTS : broadConsonants, wClass: "w-16" },
                 ].map(({ label, rows, wClass }) => (
                   <div key={label}>
                     <p className="text-xs uppercase tracking-widest text-muted-foreground mb-3">{label}</p>
@@ -519,6 +543,22 @@ export function TranscriberPage({ lang = "tr", userId }: { lang?: "tr" | "en"; u
               ))}
             </div>
 
+            <div className="flex flex-wrap items-center justify-between gap-3 text-xs text-muted-foreground">
+              <span>{modeHint}</span>
+              {isNarrow && (
+                <label className="inline-flex items-center gap-2 cursor-pointer text-foreground">
+                  <input type="checkbox" checked={connected} onChange={(e) => changeRegister(e.target.checked)} />
+                  {lang === "tr" ? "Bağlantılı konuşma" : "Connected speech"}
+                </label>
+              )}
+              {comparison && (
+                <span>
+                  <a href="https://github.com/CUNY-CL/wikipron/tree/d282e848a211ea31cfd730f0ced8bc8cdab9e83d/data/scrape/tsv" className="underline">WikiPron</a>
+                  {" · Wiktionary · "}
+                  <a href="https://creativecommons.org/licenses/by-sa/4.0/" className="underline">CC BY-SA 4.0</a>
+                </span>
+              )}
+            </div>
             <div className="flex flex-wrap items-center justify-between gap-3">
               <Button
                 variant="ghost"
@@ -737,12 +777,12 @@ export function TranscriberPage({ lang = "tr", userId }: { lang?: "tr" | "en"; u
                         " · " +
                         (lang === "tr"
                           ? {
-                              narrow: "Dar çevriyazı",
+                              narrow: connected ? "Dar · Bağlantılı konuşma" : "Dar çevriyazı",
                               broad: "Geniş fonemik çevriyazı",
                               traditional: "Geleneksel / karşılaştırmalı",
                             }
                           : {
-                              narrow: "Narrow transcription",
+                              narrow: connected ? "Narrow · Connected" : "Narrow transcription",
                               broad: "Broad phonemic transcription",
                               traditional: "Traditional / comparative",
                             })[transcriptionMode]
