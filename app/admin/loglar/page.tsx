@@ -130,7 +130,7 @@ export default function LoglarPage() {
                 <TableCell className="hidden lg:table-cell font-mono text-primary text-sm max-w-[200px] truncate">{log.ipaOutput}</TableCell>
                 <TableCell className="hidden sm:table-cell">
                   <Badge variant={log.transcriptionType === "broad" ? "secondary" : "outline"} className="text-xs">
-                    {log.transcriptionType === "broad" ? "Geniş" : "Dar"}
+                    {log.transcriptionType === "broad" ? "Geniş" : log.transcriptionType === "traditional" ? "Karşılaştırmalı" : log.transcriptionType === "narrow-connected" ? "Dar · Bağlantılı" : "Dar"}
                   </Badge>
                 </TableCell>
                 <TableCell className="hidden md:table-cell text-muted-foreground text-sm">{log.charCount}</TableCell>
