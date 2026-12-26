@@ -8,7 +8,7 @@ import { headers } from 'next/headers'
 import { revalidatePath } from 'next/cache'
 import { sql } from 'drizzle-orm'
 import { recordModeratorAction } from '@/lib/moderator-audit'
-import { isContentType, isUploadedContentPath, type ContentType } from '@/lib/content-media'
+import { getUploadedContentPath, isContentType, isUploadedContentPath, type ContentType } from '@/lib/content-media'
 
 let submissionColumnReady: Promise<void> | null = null
 function ensureSubmissionColumn() {
@@ -232,6 +232,10 @@ export async function submitBlogApplication(data: { title: string; content: stri
   const excerpt = data.excerpt.trim()
   const tags = data.tags?.trim() || ''
   const media = validateContentMedia(data.contentType, data.mediaUrl)
+  const uploadedPath = media.mediaUrl ? getUploadedContentPath(media.mediaUrl) : null
+  if (uploadedPath && !uploadedPath.startsWith(`uploads/${session.user.id}/`)) {
+    throw new Error('Bu yüklenen dosya hesabınıza ait değil')
+  }
   if (!title || !content) throw new Error('Başlık ve içerik zorunludur')
   if (title.length > 200 || content.length > 50_000 || excerpt.length > 500 || tags.length > 500) {
     throw new Error('Başvuru alanlarından biri çok uzun')
