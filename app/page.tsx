@@ -109,13 +109,18 @@ const day = new Intl.DateTimeFormat("tr-TR", { dateStyle: "long", timeZone: zone
 const kinds: Record<string, string> = { article: "Yazı", video: "Video", slides: "Sunum", document: "Belge" }
 
 export default async function Home() {
-  const [{ posts }, announcement, allEvents, sections, people] = await Promise.all([
+  const [blogResult, announcementResult, eventsResult, sectionsResult, peopleResult] = await Promise.allSettled([
     getBlogPosts(1, 6, true),
     getActiveAnnouncement(),
     getEvents(),
     getPageSections("anasayfa"),
     getPageSections("takimimiz"),
   ])
+  const posts = blogResult.status === "fulfilled" ? blogResult.value.posts : []
+  const announcement = announcementResult.status === "fulfilled" ? announcementResult.value : null
+  const allEvents = eventsResult.status === "fulfilled" ? eventsResult.value : []
+  const sections = sectionsResult.status === "fulfilled" ? sectionsResult.value : []
+  const people = peopleResult.status === "fulfilled" ? peopleResult.value : []
   const home: Record<string, string> = Object.fromEntries(sections.map(({ key, content }) => [key, content]))
   const today = dateKey.format(new Date())
   const events = allEvents
@@ -135,7 +140,9 @@ export default async function Home() {
       description: e.description || "",
     }))
   const originSlug = "tudap-nasil-dogdu"
-  const origin = posts.some((p) => p.slug === originSlug) ? null : await getBlogPostBySlug(originSlug)
+  const origin = posts.some((p) => p.slug === originSlug)
+    ? null
+    : await getBlogPostBySlug(originSlug).catch(() => null)
   const visible = origin?.published && origin.submissionStatus === "approved" ? [...posts, origin] : posts
   const stories = visible.map((p) => ({
     title: p.title,
