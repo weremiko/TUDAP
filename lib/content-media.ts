@@ -36,7 +36,7 @@ export function formatFileSize(bytes: number) {
   return `${Math.round(bytes / 1024)} KB`
 }
 
-export function getUploadedContentPath(value: string): string | null {
+export function isUploadedContentPath(value: string) {
   const pathname = value.startsWith('/api/uploads?pathname=')
     ? (() => {
         try {
@@ -51,15 +51,6 @@ export function getUploadedContentPath(value: string): string | null {
     pathname.length <= 300 &&
     /^[a-zA-Z0-9._/-]+$/.test(pathname) &&
     !pathname.split('/').some((segment) => !segment || segment === '.' || segment === '..')
-      ? pathname
-      : null
-}
-
-export function isUploadedContentPath(value: string) {
-  const pathname = getUploadedContentPath(value)
-  if (!pathname) return false
-
-  return true
 }
 
 export function getContentMediaUrl(mediaUrl: string) {
