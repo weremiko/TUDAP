@@ -12,9 +12,9 @@ const IMAGE_TYPES = new Set(['image/jpeg', 'image/png', 'image/webp', 'image/gif
 const MEDIA_RULES: Record<string, { types: Set<string>; maxSize: number }> = {
   image: { types: IMAGE_TYPES, maxSize: DEFAULT_MAX_FILE_SIZE },
   video: { types: new Set(['video/mp4', 'video/webm', 'video/quicktime']), maxSize: 500 * 1024 * 1024 },
-  audio: { types: new Set(['audio/mpeg', 'audio/mp4', 'audio/wav', 'audio/ogg', 'audio/webm']), maxSize: 100 * 1024 * 1024 },
-  slides: { types: new Set(['application/pdf']), maxSize: 30 * 1024 * 1024 },
-  document: { types: new Set(['application/pdf']), maxSize: 30 * 1024 * 1024 },
+  audio: { types: new Set(['audio/mpeg', 'audio/mp4', 'audio/wav', 'audio/ogg', 'audio/webm']), maxSize: 200 * 1024 * 1024 },
+  slides: { types: new Set(['application/pdf']), maxSize: 50 * 1024 * 1024 },
+  document: { types: new Set(['application/pdf']), maxSize: 50 * 1024 * 1024 },
 }
 
 export async function GET(request: NextRequest) {
@@ -57,11 +57,6 @@ export async function GET(request: NextRequest) {
 export async function POST(request: NextRequest) {
   const session = await auth.api.getSession({ headers: await headers() })
   if (!session?.user) return NextResponse.json({ error: 'Oturum açmanız gerekiyor.' }, { status: 401 })
-
-  const [currentUser] = await db.select({ role: user.role }).from(user).where(eq(user.id, session.user.id)).limit(1)
-  if (!currentUser || !['admin', 'moderator'].includes(currentUser.role)) {
-    return NextResponse.json({ error: 'Bu işlem için yetkiniz yok.' }, { status: 403 })
-  }
 
   const formData = await request.formData()
   const file = formData.get('file')
