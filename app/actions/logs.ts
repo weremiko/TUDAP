@@ -133,10 +133,17 @@ export async function transcribe(text: string, mode: TranscriptionMode, viewer: 
     }
   }
   const linked = connected === true && mode === "narrow"
-  const ipa = convertIPA(clean, {
-    detail: mode, register: linked ? "connected" : "citation", overrides,
+  const report = convertIPA(clean, {
+    trace: true,
+    sourceOnly: mode !== "traditional",
+    rules: { stress: mode === "narrow" },
+    marks: linked,
+    detail: mode,
+    register: linked ? "connected" : "citation",
+    overrides,
   })
 
+  const ipa = report.output
   try {
     await db.insert(queryLogs).values({
       inputText: clean,
@@ -148,7 +155,7 @@ export async function transcribe(text: string, mode: TranscriptionMode, viewer: 
   } catch {
     console.error("Transcription logging failed")
   }
-  return { status: "ok", ipa } as const
+  return { status: "ok", ipa, steps: report.decisions, warnings: report.warnings } as const
 }
 
 export async function exportQueryLogs(format: "csv" | "json") {
