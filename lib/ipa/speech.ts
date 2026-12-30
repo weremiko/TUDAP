@@ -1,121 +1,79 @@
 import { acceptsTail, harmony, plain, vowel, type RecordStep } from "./morphology.ts"
-
-// Sözcüğün düzenli sesletimi ve isteğe bağlı akıcı biçimi ayrı tutulur.
-// Çıktı burada hâlâ yazıbirimlerden oluşur. ː işareti önceki çekirdeğe bağlanır.
-const shortForms = new Map(
-  Object.entries({
-    burada: "burda",
-    nerede: "nerde",
-    dışarıda: "dışarda",
-    içeride: "içerde",
-    yukarıdan: "yukardan",
-    ileride: "ilerde",
-    kayısı: "kaysı",
-    gazete: "gaste",
-    tükürük: "tükrük",
-    çiftçi: "çifçi",
-    rastlamak: "raslamak",
-    ağabey: "aːbi",
-    hanımefendi: "hamfendi",
-    pekiyi: "peki",
-    böyle: "böːle",
-    şöyle: "şöːle",
-    söyle: "söːle",
-    daha: "daː",
-    kahve: "kaːve",
-    allahaısmarladık: "alasmaldık",
-    buyurun: "buyrun",
-  }),
+import { lookup } from "./evidence.ts"
+const verbs = new Set(
+  "gel yap sat sev gid gör dön al ol oku söyle yaz çalış bul bil ver anla başla dile sakla ara gözle kolla etkile görme alma git de ye bekle iste".split(
+    " ",
+  ),
 )
-const variants = new Map(
-  Object.entries({
-    kibrit: "kirbit",
-    yanlış: "yalnış",
-    kirpik: "kiprik",
-    perhiz: "pehriz",
-    ekşi: "eşki",
-    film: "filim",
-    elektrik: "elektirik",
-    nötr: "nötür",
-    turizm: "turizim",
-    saat: "sahat",
-    elbette: "helbette",
-    pamuk: "pambuk",
-    tüfek: "tüfenk",
-    puan: "puvan",
-  }),
-)
-const licensedFuture = new Set(
-  "gel yap sat sev gid gör dön al ol oku söyle yaz çalış bul bil ver anla".split(" "),
-)
-export function reduce(w: string, experimental: boolean, log: RecordStep) {
-  let s = shortForms.get(w) ?? w
-  if (s === w && w.startsWith("kahve") && acceptsTail("kahve", w.slice(5))) s = "kaːve" + w.slice(5)
-  if (experimental) s = variants.get(s) ?? s
-  if (s !== w) log("EU269-276/283.variant", w, s)
-  const before = s
-  if (/[ıiuü]yor$/.test(s)) s = s.slice(0, -1)
-  const future = s.match(/^(.+?)(y?)(acak|ecek|acağ|eceğ)(ım|im|ız|iz|lar|ler|sin|sın)?$/)
-  if (future && licensedFuture.has(future[1])) {
-    const [, base, link, ending, suffix = ""] = future
-    const h = harmony(base)
-    // Gelecek zamanın kısa biçimi yalnız tanınan fiil gövdesinde.
-    s =
-      base +
-      link +
-      h.I +
-      "c" +
-      ending[2] +
-      (ending.endsWith("ğ") && suffix ? "ː" + suffix.slice(1) : "k" + suffix)
+// Kaynağın 280. sayfasındaki yazıya geçmeyen daralmalar. + sınırı, bilinmeyen gövdeye de izin verir.
+export function reduce(w: string, experimental: boolean, log: RecordStep, cut = -1, choice = 0) {
+  if (experimental) {
+    for (const kind of ["aktarım", "türeme", "değişke"]) {
+      const v = lookup(w, kind, log, choice)
+      if (v) return v
+    }
   }
-  if (before !== s) log("EU227/281.reduction", before, s)
-  const old = s
-  s = s
-    .replace(/nl/g, "nn")
-    .replace(/zs/g, "ss")
-    .replace(/^(ya|tü)ts/, "$1ss")
-    .replace(/^ecz/, "ezz")
-    .replace(/^eşya/, "eşşa")
-    .replace(/rl(?=ar$|er$)/, "ll")
-  if (old !== s) log("EU261-265.assimilation", old, s)
+  const fixed = lookup(w, "akıcı", log)
+  if (fixed) return fixed
+  if (w.startsWith("kahve") && acceptsTail("kahve", w.slice(5))) {
+    const to = "kaːve" + w.slice(5)
+    log("EU252.h", w, to)
+    return to
+  }
+  let s = w
+  function change(id: string, to: string) {
+    if (to !== s) {
+      log(id, s, to)
+      s = to
+    }
+  }
+  if (/^[a-zçğıöşü]+[ıiuü]yor$/.test(s)) change("EU227/271.r", s.slice(0, -1))
+  const fut = s.match(
+    /^(.+?)(y?)(acak|ecek|acağ|eceğ)(ım|im|ız|iz|lar|ler|sin|sın|siniz|sınız|ti|tı|miş|mış)?$/,
+  )
+  if (fut && (verbs.has(fut[1]) || cut === fut[1].length)) {
+    const [, base, y, end, suffix = ""] = fut
+    const narrow = y && /[ae]$/.test(base)
+    let stem = base
+    if (narrow) {
+      stem = base.slice(0, -1) + (base.endsWith("e") ? "i" : "ı")
+      change("EU280.y", stem + y + end + suffix)
+    }
+    const v = narrow ? (experimental ? "y" + end[0] : "") : y + harmony(base).I
+    change(
+      "EU281.AcAk",
+      stem + v + "c" + end[2] + (end.endsWith("ğ") && suffix ? "ː" + suffix.slice(1) : "k" + suffix),
+    )
+  } else {
+    const y = s.match(/^(.+[ae])y(an|en|erek|arak|alım|elim|a|e)$/)
+    if (y && (verbs.has(y[1]) || ["bura", "şura", "orta"].includes(y[1]) || cut === y[1].length)) {
+      const base = y[1]
+      change(
+        "EU280.y",
+        base.slice(0, -1) + (base.endsWith("e") ? "i" : base === "kolla" ? "u" : "ı") + "y" + y[2],
+      )
+    }
+  }
+  if (/^söyle(?:di|me|miş|r|n)/.test(s)) change("EU211.y", s.replace(/^söyle/, "söːle"))
+  change("EU265.nl", s.replace(/nl/g, "nn"))
+  change("EU266.zs", s.replace(/zs/g, "ss"))
+  change("EU266.ts", s.replace(/^(ya|tü)ts/, "$1ss"))
+  change("EU266.cz", s.replace(/^ecz/, "ezz"))
+  change("EU262.şy", s.replace(/^eşya/, "eşşa"))
+  change("EU266.rl", s.replace(/rl(?=ar$|er$)/, "ll"))
   return s
 }
-
-const joint = new Map(
-  Object.entries({
-    "allaha ısmarladık": "alasmaldık",
-    "allahını seversen": "allaːsen",
-    "bir şey": "bi şey",
-    "bir tane": "bi tane",
-    "bir daha": "bi daː",
-    "emir etmek": "emretmek",
-    "hüküm etmek": "hükmetmek",
-    "kahır etmek": "kahretmek",
-    "kayıp etmek": "kaybetmek",
-    "ne için": "niçin",
-    "ne ise": "neyse",
-    "ne asıl": "nasıl",
-    "bu ile": "böyle",
-    "şu ile": "şöyle",
-    "o ile": "öyle",
-    "yurt içi": "yurdiçi",
-    "ant içmek": "andiçmek",
-    "tat almak": "tadalmak",
-    "harp etmek": "harbetmek",
-  }),
-)
-// Bir çiftin eşleştirilmesi için aradaki ayırıcı yalnız yatay boşluk olmalı.
-export function phrase(a: string, b: string, log: RecordStep): string[] | undefined {
-  const key = plain(a) + " " + plain(b)
-  let to = joint.get(key)
-  if (key === "sabaha kadar") {
-    // Kullanıcı örneği. s. 206/252'deki h kaybından türetilen uygulama varsayımı.
+export function phrase(a: string, b: string, log: RecordStep, extensions = true): string[] | undefined {
+  const x = plain(a),
+    y = plain(b),
+    key = x + " " + y
+  if (extensions && key === "sabaha kadar") {
     log("TUDAP.sabah-h", key, "sabaː kadar")
     return ["sabaː", "kadar"]
   }
-  const x = plain(a),
-    y = plain(b)
-  if (!to && ["idi", "imiş", "ise", "iken", "ile"].includes(y)) {
+  const exact = lookup(key, "öbek", log)
+  if (exact) return exact.split(" ")
+  if (["idi", "imiş", "ise", "iken", "ile"].includes(y)) {
     const h = harmony(x)
     const tail: Record<string, string> = {
       idi: h.D + h.I,
@@ -124,10 +82,8 @@ export function phrase(a: string, b: string, log: RecordStep): string[] | undefi
       iken: "ken",
       ile: "l" + h.A,
     }
-    to = x + (vowel(x.slice(-1)) ? "y" : "") + tail[y]
-  }
-  if (to) {
-    log("EU269/272/279/281-283.phrase", key, to)
-    return to.split(" ")
+    const to = x + (vowel(x.slice(-1)) ? "y" : "") + tail[y]
+    log("EU282-283.ardıl", key, to)
+    return [to]
   }
 }

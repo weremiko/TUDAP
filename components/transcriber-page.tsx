@@ -41,7 +41,7 @@ const CONSONANTS: [string, string, string][] = [
   ["h (ön ünlü)", "ç", "Öndil ünlüsü yanında sürtünücü"],
   ["h (art ünlü)", "x", "Art damak sürtünücü — art ünlü (a,ı,o,u) yanında"],
   ["j", "ʒ", "Ötümlü postalveolar frikatif"],
-  ["r", "r / ɼ / ɣ", "Baş (çok vuruşlu) / iç (tek vuruşlu) / son"],
+  ["r", "r / ɾ / ɣ", "Baş (çok vuruşlu) / iç (tek vuruşlu) / son"],
   ["ş", "ʃ", "Ötümsüz postalveolar frikatif"],
   ["y", "j / ∙I / ː", "Önses / hece-sonu / i sonrası uzatma"],
   ["p", "pʰ / p", "Soluklu ve soluksuz değişkeler"],
@@ -168,14 +168,24 @@ export function TranscriberPage({ lang = "tr", userId }: { lang?: "tr" | "en"; u
   const [savedDark, setSavedDark, , darkHydrated] = useLocalStorage<boolean>(LS_DARK, false)
 
   const [inputText, setInputText] = useState("")
-  const [outputText, setOutputText] = useState("")
+  const [steps,setSteps]=useState<Array<{rule:string;before:string;after:string;word?:number}>>([])
+  const [warnings,setWarnings]=useState<string[]>([])
+  const [transcription, setOutputText] = useState("")
+  const [showStress, setShowStress] = useState(true)
   const [transcriptionMode, setTranscriptionMode] = useState<TranscriptionMode>("narrow")
   const [connected, setConnected] = useState(false)
   const [isDark, setIsDark] = useState(false)
   const comparison = transcriptionMode === "traditional"
   const isNarrow = transcriptionMode === "narrow"
+  // Gösterim değişikliği yeni bir sunucu sorgusu oluşturmaz.
+  const outputText = isNarrow && !showStress ? transcription.replace(/[ˈˌ]/gu, "") : transcription
+  const visibleSteps = steps.filter((step) =>
+    (showStress || !step.rule.startsWith("TUDAP.stress")) &&
+    step.rule !== "TUDAP.stress.ambiguous" &&
+    (step.before !== step.after || step.rule.endsWith(".stem"))
+  )
   const modeHint = isNarrow
-    ? lang === "tr" ? "Ergenç ve Uzun (2020) · Ses değişkeleri, süre ve vurgu" : "Ergenç and Uzun (2020) · Allophones, duration and stress"
+    ? lang === "tr" ? "Ergenç ve Uzun (2020) · Ses değişkeleri ve süre" : "Ergenç and Uzun (2020) · Allophones and duration"
     : comparison
       ? lang === "tr" ? "WikiPron Türkçe · Geniş kayıtlardan öğrenilen çevrelere göre IPA tahmini" : "WikiPron Turkish · IPA prediction from broad transcription contexts"
       : lang === "tr" ? "Ergenç ve Uzun (2020) · Sesbirimler ve uzunluk" : "Ergenç and Uzun (2020) · Phonemes and length"
@@ -237,9 +247,11 @@ export function TranscriberPage({ lang = "tr", userId }: { lang?: "tr" | "en"; u
     setInputText(savedInput)
     try {
       const last = JSON.parse(localStorage.getItem(resultKey) || "null")
-      if (last?.text === savedInput && last?.mode === savedMode && typeof last.ipa === "string") {
+      if (last?.version==="eu20.2" && last.text === savedInput && last?.mode === savedMode && typeof last.ipa === "string") {
         setConnected(savedMode === "narrow" && last.linked === true)
         setOutputText(last.ipa)
+        setSteps(Array.isArray(last.steps)?last.steps:[])
+        setWarnings(Array.isArray(last.warnings)?last.warnings:[])
       }
     } catch {
       /* Storage may be unavailable. */
@@ -254,6 +266,8 @@ export function TranscriberPage({ lang = "tr", userId }: { lang?: "tr" | "en"; u
     if (debounceTimerRef.current) clearTimeout(debounceTimerRef.current)
     setIsProcessing(false)
     setOutputText("")
+    setSteps([])
+    setWarnings([])
     try {
       localStorage.removeItem(resultKey)
     } catch {}
@@ -285,8 +299,10 @@ export function TranscriberPage({ lang = "tr", userId }: { lang?: "tr" | "en"; u
       if (result.status !== "ok") throw new Error("Invalid input")
       setLoadingStep(2)
       setOutputText(result.ipa)
+      setSteps(result.steps)
+      setWarnings(result.warnings)
       try {
-        localStorage.setItem(resultKey, JSON.stringify({ text: raw, mode, linked, ipa: result.ipa }))
+        localStorage.setItem(resultKey, JSON.stringify({version:"eu20.2", text:raw, mode, linked, ipa:result.ipa,steps:result.steps,warnings:result.warnings}))
       } catch {}
     } catch {
       if (current === revision.current)
@@ -341,7 +357,6 @@ export function TranscriberPage({ lang = "tr", userId }: { lang?: "tr" | "en"; u
   const handleClear = () => {
     cancelInput()
     setInputText("")
-    setOutputText("")
     setSavedInput("")
     setWordLimitWarning(false)
   }
@@ -546,10 +561,16 @@ export function TranscriberPage({ lang = "tr", userId }: { lang?: "tr" | "en"; u
             <div className="flex flex-wrap items-center justify-between gap-3 text-xs text-muted-foreground">
               <span>{modeHint}</span>
               {isNarrow && (
-                <label className="inline-flex items-center gap-2 cursor-pointer text-foreground">
-                  <input type="checkbox" checked={connected} onChange={(e) => changeRegister(e.target.checked)} />
-                  {lang === "tr" ? "Bağlantılı konuşma" : "Connected speech"}
-                </label>
+                <div className="flex flex-wrap items-center gap-4 text-foreground">
+                  <label className="inline-flex items-center gap-2 cursor-pointer">
+                    <input type="checkbox" checked={showStress} onChange={(e) => setShowStress(e.target.checked)} />
+                    {lang === "tr" ? "Vurguyu göster" : "Show stress"}
+                  </label>
+                  <label className="inline-flex items-center gap-2 cursor-pointer">
+                    <input type="checkbox" checked={connected} onChange={(e) => changeRegister(e.target.checked)} />
+                    {lang === "tr" ? "Bağlantılı konuşma" : "Connected speech"}
+                  </label>
+                </div>
               )}
               {comparison && (
                 <span>
@@ -768,6 +789,47 @@ export function TranscriberPage({ lang = "tr", userId }: { lang?: "tr" | "en"; u
                 )}
               </div>
 
+              {!isProcessing && outputText && !comparison && (
+                <>
+                  {warnings.length > 0 && (
+                    <p role="status" className="px-4 pb-3 text-xs text-muted-foreground break-words">
+                      {lang === "tr" ? "İnceleme gerekli" : "Review required"} · {warnings.join(" · ")}
+                    </p>
+                  )}
+                  {isNarrow && showStress && steps.filter(d => d.rule === "TUDAP.stress.ambiguous").map((d, i) => (
+                    <p key={i} className="px-4 pb-3 text-xs text-muted-foreground">
+                      <strong>{d.before}</strong> · {lang === "tr"
+                        ? `Eylem adı okuması gösteriliyor. Olumsuz emir için vurgu ${d.after}. hecededir.`
+                        : `The verbal noun reading is shown. For a negative command, stress syllable ${d.after}.`}
+                    </p>
+                  ))}
+                  {visibleSteps.length > 0 && (
+                    <details className="border-t border-border px-4 py-3 text-sm">
+                      <summary className="cursor-pointer font-medium text-foreground">
+                        {lang === "tr" ? "Çevriyazı adımları" : "Transcription steps"}
+                      </summary>
+                      <p className="mt-2 text-xs text-muted-foreground">
+                        {lang === "tr" ? "EU kodları Ergenç ve Uzun (2020) sayfalarını gösterir." : "EU codes refer to pages in Ergenç and Uzun (2020)."}
+                        {isNarrow && showStress && (lang === "tr" ? " Birincil vurgu TÜDAP tahminidir." : " Primary stress is estimated by TÜDAP.")}
+                      </p>
+                      <ol className="max-h-64 overflow-auto mt-3 divide-y divide-border">
+                        {visibleSteps.map((d, i) => (
+                          <li className="py-2 flex flex-wrap items-baseline justify-between gap-2 break-words" key={i}>
+                            <span className="min-w-0">
+                              {d.before} → {d.rule === "TUDAP.stress"
+                                ? (lang === "tr" ? `${d.after}. hecede vurgu` : `Stress on syllable ${d.after}`)
+                                : d.after}
+                            </span>
+                            <span className="text-xs text-muted-foreground">
+                              {d.word ? d.word + " · " : ""}{d.rule}
+                            </span>
+                          </li>
+                        ))}
+                      </ol>
+                    </details>
+                  )}
+                </>
+              )}
               <div className="px-4 py-3 border-t border-border bg-muted/10">
                 <p className="text-xs text-muted-foreground">
                   {isProcessing
