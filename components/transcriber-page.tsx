@@ -1,7 +1,7 @@
 "use client"
 
 import { useState, useEffect, useRef } from "react"
-import { Moon, Sun, Volume2, Copy, BookOpen, ChevronUp, Download, RotateCcw, AlertTriangle } from "lucide-react"
+import { ArrowRight, ChevronDown, Moon, Sun, Volume2, Copy, BookOpen, ChevronUp, Download, RotateCcw, AlertTriangle } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { Textarea } from "@/components/ui/textarea"
 import { useToast } from "@/hooks/use-toast"
@@ -17,6 +17,40 @@ import { SiteFooter } from "@/components/site-footer"
 import { CiteThisTool } from "@/components/cite-this-tool"
 
 const MAX_WORDS = 3
+
+const examples = [
+  {
+    text: "Ankara",
+    tr: ["Vurgu", "ˈ işareti tahmin edilen vurgulu heceden önce gelir. Ankara’da ilk heceye bakın."],
+    en: ["Word stress", "The ˈ mark precedes the predicted stressed syllable. Look at the first syllable in Ankara."],
+  },
+  {
+    text: "bir elma",
+    linked: true,
+    tr: ["Ulama", "Bağlantılı konuşmayı kapatıp açın. İki sözcüğü birleştiren ‿ işaretini izleyin."],
+    en: ["Linking", "Toggle connected speech and watch the ‿ mark between the two words."],
+  },
+  {
+    text: "gönül+ü",
+    tr: ["Ünlü düşmesi", "Kök ve eki + ile ayırın. Çevriyazı adımlarında gönül+ü → gönlü değişimini izleyin."],
+    en: ["Vowel loss", "Separate the stem and suffix with +. Open the steps to follow gönül+ü → gönlü."],
+  },
+  {
+    text: "gelme",
+    tr: ["Anlama göre vurgu", "Eylem adında vurgu son hecededir. “Gelme!” emri için sonucun altındaki açıklamayı okuyun."],
+    en: ["Stress and meaning", "The verbal noun has final stress. See the note below the result for the negative command."],
+  },
+  {
+    text: "ağaç",
+    tr: ["Ünlü uzunluğu", "Bu sözcükte ğ’nin önceki ünlüyü nasıl uzattığını ː işaretinden görebilirsiniz."],
+    en: ["Vowel length", "Here ğ lengthens the preceding vowel. Look for ː after the vowel."],
+  },
+  {
+    text: "kedi",
+    tr: ["Üç gösterimi karşılaştırın", "Aşağıdaki biçimler arasında geçiş yapın. İlk sesin [cʰ] ve /k/ ile gösterimine dikkat edin."],
+    en: ["Compare three views", "Switch modes and compare the first sound in the narrow [cʰ] and broad /k/ views."],
+  },
+] satisfies { text: string; linked?: boolean; tr: string[]; en: string[] }[]
 
 function countWords(text: string): number {
   return text.trim() === "" ? 0 : text.trim().split(/\s+/).length
@@ -65,7 +99,7 @@ const UI = {
     loadingSteps: LOADING_STEPS_TR,
     toolLabel: "Sesbilim Aracı",
     title: "Sesbilimsel Abece Çeviricisi",
-    desc: "Türkçe metinleri Uluslararası Fonetik Alfabe formatına dönüştürün. Türkiye Türkçesi boğumlanma özelliklerine dayalı akademik transkripsiyon.",
+    desc: "En fazla üç sözcük yazın. Çevriyazı siz yazarken oluşur. Aynı metni üç farklı biçimde inceleyebilirsiniz.",
     methodology:
       "Dar ve geniş çevriyazı Ergenç ve Uzun’u (2020) temel alır. Karşılaştırmalı mod WikiPron verisinden öğrenilen çevrelere göre tahmin üretir.",
     broad: "Geniş Transkripsiyon",
@@ -109,7 +143,7 @@ const UI = {
     loadingSteps: LOADING_STEPS_EN,
     toolLabel: "Phonetics Tool",
     title: "Phonetic Transcription Tool",
-    desc: "Convert Turkish text into International Phonetic Alphabet notation. Academic broad transcription based on Turkish phonological properties.",
+    desc: "Type up to three Turkish words. The transcription updates as you type. Switch between three views to compare the same text.",
     methodology:
       "Narrow and broad modes follow Ergenç and Uzun (2020). Comparative mode predicts pronunciations using contexts learned from WikiPron.",
     broad: "Broad Transcription",
@@ -200,6 +234,7 @@ export function TranscriberPage({ lang = "tr", userId }: { lang?: "tr" | "en"; u
   ]
   const [showReference, setShowReference] = useState(false)
   const [isProcessing, setIsProcessing] = useState(false)
+  const [isTyping, setIsTyping] = useState(false)
   const [loadingStep, setLoadingStep] = useState(0)
   const [wordLimitWarning, setWordLimitWarning] = useState(false)
 
@@ -218,6 +253,14 @@ export function TranscriberPage({ lang = "tr", userId }: { lang?: "tr" | "en"; u
   const debounceTimerRef = useRef<NodeJS.Timeout | null>(null)
 
   const revision = useRef(0)
+  const guide = useRef<HTMLDetailsElement>(null)
+  const modes = useRef<HTMLDivElement>(null)
+  const [example, setExample] = useState<(typeof examples)[number] | null>(null)
+  // Örnekler aynı motoru kullanır. Taslak ve sorgu önbelleği kullanıcıya ait kalır.
+  const draft = useRef<{
+    inputText: string; transcriptionMode: TranscriptionMode; connected: boolean
+    showStress: boolean; transcription: string; steps: typeof steps; warnings: string[]
+  } | null>(null)
   useEffect(() => {
     if (!isPending && !sessionError && session?.user?.id !== userId) window.location.replace(signIn)
   }, [isPending,sessionError, session?.user?.id, userId, signIn])
@@ -265,11 +308,12 @@ export function TranscriberPage({ lang = "tr", userId }: { lang?: "tr" | "en"; u
     revision.current++
     if (debounceTimerRef.current) clearTimeout(debounceTimerRef.current)
     setIsProcessing(false)
+    setIsTyping(false)
     setOutputText("")
     setSteps([])
     setWarnings([])
     try {
-      localStorage.removeItem(resultKey)
+      if (!draft.current) localStorage.removeItem(resultKey)
     } catch {}
   }
 
@@ -302,7 +346,7 @@ export function TranscriberPage({ lang = "tr", userId }: { lang?: "tr" | "en"; u
       setSteps(result.steps)
       setWarnings(result.warnings)
       try {
-        localStorage.setItem(resultKey, JSON.stringify({version:"eu20.2", text:raw, mode, linked, ipa:result.ipa,steps:result.steps,warnings:result.warnings}))
+        if (!draft.current) localStorage.setItem(resultKey, JSON.stringify({version:"eu20.2", text:raw, mode, linked, ipa:result.ipa,steps:result.steps,warnings:result.warnings}))
       } catch {}
     } catch {
       if (current === revision.current)
@@ -327,9 +371,11 @@ export function TranscriberPage({ lang = "tr", userId }: { lang?: "tr" | "en"; u
     setWordLimitWarning(false)
     cancelInput()
     setInputText(value)
-    setSavedInput(value)
+    if (!draft.current) setSavedInput(value)
 
+    setIsTyping(Boolean(value.trim()))
     debounceTimerRef.current = setTimeout(() => {
+      setIsTyping(false)
       processInput(value, transcriptionMode)
     }, 500)
   }
@@ -337,7 +383,7 @@ export function TranscriberPage({ lang = "tr", userId }: { lang?: "tr" | "en"; u
   const handleModeChange = (mode: TranscriptionMode) => {
     cancelInput()
     setTranscriptionMode(mode)
-    setSavedMode(mode)
+    if (!draft.current) setSavedMode(mode)
     if (inputText.trim()) processInput(inputText, mode)
   }
 
@@ -354,7 +400,48 @@ export function TranscriberPage({ lang = "tr", userId }: { lang?: "tr" | "en"; u
     document.documentElement.classList.toggle("dark")
   }
 
+  const focusModes = () => {
+    if (guide.current) guide.current.open = false
+    modes.current?.focus({ preventScroll: true })
+    modes.current?.scrollIntoView({ block: "start" })
+  }
+
+  const tryExample = (item: (typeof examples)[number]) => {
+    if (!draft.current) {
+      draft.current = { inputText, transcriptionMode, connected, showStress, transcription, steps, warnings }
+    }
+    cancelInput()
+    setExample(item)
+    setShowReference(false)
+    setWordLimitWarning(false)
+    setInputText(item.text)
+    setTranscriptionMode("narrow")
+    setShowStress(true)
+    const link = item.linked === true
+    setConnected(link)
+    void processInput(item.text, "narrow", link)
+    focusModes()
+  }
+
+  const returnToDraft = () => {
+    const previous = draft.current
+    if (!previous) return
+    cancelInput()
+    draft.current = null
+    setExample(null)
+    setInputText(previous.inputText)
+    setTranscriptionMode(previous.transcriptionMode)
+    setShowStress(previous.showStress)
+    setConnected(previous.connected)
+    setSteps(previous.steps)
+    setWarnings(previous.warnings)
+    setOutputText(previous.transcription)
+    setWordLimitWarning(false)
+    focusModes()
+  }
+
   const handleClear = () => {
+    if (draft.current) return returnToDraft()
     cancelInput()
     setInputText("")
     setSavedInput("")
@@ -519,7 +606,60 @@ export function TranscriberPage({ lang = "tr", userId }: { lang?: "tr" | "en"; u
           )}
 
           {/* Transcription modes */}
-          <div className="space-y-3">
+          <div ref={modes} tabIndex={-1} className="space-y-3 scroll-mt-24 focus:outline-none">
+            <details ref={guide} className="group rounded border border-border bg-card">
+              <summary className="flex min-h-12 cursor-pointer list-none items-center gap-3 px-4 py-2 text-sm text-primary hover:bg-muted/40 focus-visible:outline-2 focus-visible:outline-ring [&::-webkit-details-marker]:hidden">
+                <BookOpen aria-hidden="true" className="h-4 w-4 shrink-0" />
+                <span className="flex flex-1 flex-wrap items-baseline gap-x-4 gap-y-0.5">
+                  <strong className="font-semibold">{lang === "tr" ? "Neler yapabilirim?" : "What can I do here?"}</strong>
+                  <span className="text-xs text-muted-foreground">
+                    {lang === "tr" ? "Vurgu, ulama ve ses değişimlerini örneklerle deneyin" : "Try examples of stress, linking and sound changes"}
+                  </span>
+                </span>
+                <ChevronDown aria-hidden="true" className="h-4 w-4 shrink-0 transition-transform group-open:rotate-180" />
+              </summary>
+              <div className="border-t border-border">
+                <p className="px-4 pt-3 pb-1 text-sm text-muted-foreground">
+                  {lang === "tr"
+                    ? "Bir örnek seçin. Çevirici gerekli ayarları açar. Örnekten çıkınca kendi metninize ve ayarlarınıza dönersiniz."
+                    : "Choose an example to load its settings. Exit the example to restore your own text and settings."}
+                </p>
+                <div className="grid gap-x-6 px-4 pb-3 sm:grid-cols-2">
+                  {examples.map(item => (
+                    <button key={item.text} type="button" onClick={() => tryExample(item)}
+                      aria-label={lang === "tr" ? item.tr[0] + " · " + item.text + " örneğini dene" : item.en[0] + " · Try " + item.text}
+                      disabled={!inputHydrated || !modeHydrated || !darkHydrated || showErrorForm || isProcessing || isTyping}
+                      className="flex min-w-0 items-center justify-between gap-3 border-b border-border py-3 text-left text-sm hover:bg-muted/50 focus-visible:outline-2 focus-visible:outline-ring disabled:opacity-50">
+                      <span className="font-medium">{item[lang][0]}</span>
+                      <span lang="tr" className="inline-flex shrink-0 items-center gap-2 text-primary">
+                        {item.text}<ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
+                      </span>
+                    </button>
+                  ))}
+                </div>
+                {showErrorForm && <p role="status" className="px-4 pb-3 text-sm">{lang === "tr" ? "Örnekleri denemek için önce hata bildirimini kapatın." : "Close the error report to try an example."}</p>}
+                <div className="grid gap-4 px-4 pb-4 text-xs leading-relaxed text-muted-foreground sm:grid-cols-3">
+                  <p><strong className="block text-foreground">{lang === "tr" ? "Hangi biçimi seçmeliyim?" : "Which mode?"}</strong>
+                    {lang === "tr" ? "Ses ayrıntıları ve vurgu için dar [ ], sesbirimler için geniş / / gösterimi seçin. Üçüncü biçim WikiPron verisine dayalı bir tahmindir." : "Choose narrow [ ] for sound detail and stress, broad / / for phonemes, or the third mode for a WikiPron-based prediction."}</p>
+                  <p><strong className="block text-foreground">{lang === "tr" ? "İşaretler ne anlama geliyor?" : "What do the symbols mean?"}</strong>
+                    {lang === "tr" ? "IPA Referans tablosunu açın. Sonucun altındaki çevriyazı adımlarında ses değişimlerini ve varsa kaynak sayfalarını inceleyin." : "Open IPA Reference for symbols. Expand the steps below a result to see sound changes and available page references."}</p>
+                  <p><strong className="block text-foreground">{lang === "tr" ? "Sonucu nasıl kullanırım?" : "How can I use the result?"}</strong>
+                    {lang === "tr" ? "IPA çıktısını kopyalayın veya .txt olarak indirin. Seslendir, Türkçe metni tarayıcınızın sesiyle okur. Kaynak göstermek için Akademik Atıf’ı açın." : "Copy the IPA or download a .txt file. Audio reads the Turkish input with your browser’s voice. Open the citation tool to cite TÜDAP."}</p>
+                </div>
+              </div>
+            </details>
+            {example && (
+              <div className="flex flex-wrap items-center justify-between gap-2 border-l-2 border-primary bg-muted/40 px-4 py-3 text-sm">
+                <p role="status" className="min-w-0 flex-1 basis-64">
+                  <strong className="mr-2 text-primary">{example[lang][0]}</strong>{example[lang][1]}
+                </p>
+                <button type="button" onClick={returnToDraft} disabled={showErrorForm} className="disabled:opacity-50 min-h-9 text-sm font-medium text-primary underline underline-offset-4">
+                  {showErrorForm
+                    ? (lang === "tr" ? "Önce hata bildirimini kapatın" : "Close the error report first")
+                    : (lang === "tr" ? "Kendi metnime dön" : "Return to my text")}
+                </button>
+              </div>
+            )}
             <div
               className="grid grid-cols-1 sm:grid-cols-3 gap-2"
               role="group"
@@ -621,6 +761,7 @@ export function TranscriberPage({ lang = "tr", userId }: { lang?: "tr" | "en"; u
               )}
 
               <Textarea
+                readOnly={!!example}
                 aria-label={t.inputLabel}
                 placeholder={t.placeholder}
                 value={inputText}
@@ -641,13 +782,13 @@ export function TranscriberPage({ lang = "tr", userId }: { lang?: "tr" | "en"; u
                 </Button>
                 <Button
                   onClick={handleClear}
-                  disabled={!inputText && !outputText}
+                  disabled={(!inputText && !outputText) || (!!example && showErrorForm)}
                   variant="ghost"
                   size="sm"
                   className="text-xs text-muted-foreground"
                 >
                   <RotateCcw className="h-3 w-3 mr-1.5" />
-                  {t.clear}
+                  {example ? (lang === "tr" ? "Örnekten çık" : "Exit example") : t.clear}
                 </Button>
 
                 {/* Error report — inline form toggle */}
